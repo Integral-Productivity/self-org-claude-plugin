@@ -234,6 +234,27 @@ printf '\n---\n\nmodel: inherit\n\n---\n' >> "$TMP/c3h/agents/demo-agent.md"
 git -C "$TMP/c3h" add -A && git -C "$TMP/c3h" commit -qm c3h
 _assert_load_bearing 3 "$TMP/c3h" "agent model only in a body rule-block"
 
+# 3i/3j. A delimiter line may carry trailing spaces or tabs, as YAML allows (#538).
+#        3i: a skill whose line-1 and closing delimiters end in whitespace still
+#        has frontmatter, so it is clean. 3j: a closing delimiter that ends in
+#        whitespace still closes the block, so a version found only in the body
+#        (above a later horizontal rule) is missing.
+TAB="$(printf '\t')"
+_fixture "$TMP/c3i"
+sedi '1s/$/ /' "$TMP/c3i/skills/demo/SKILL.md"
+sedi "6s/\$/${TAB}/" "$TMP/c3i/skills/demo/SKILL.md"
+git -C "$TMP/c3i" add -A && git -C "$TMP/c3i" commit -qm c3i
+SKILLS_LINT_ROOT="$TMP/c3i" bash "$LINT" >/dev/null 2>&1 \
+  || { SKILLS_LINT_ROOT="$TMP/c3i" bash "$LINT"; fail "check 3: delimiters with trailing whitespace were not read as frontmatter"; }
+CASES=$((CASES + 1))
+
+_fixture "$TMP/c3j"
+sedi '6s/$/  /' "$TMP/c3j/skills/demo/SKILL.md"
+sedi '/^version:/d' "$TMP/c3j/skills/demo/SKILL.md"
+printf '\nversion: 1.0.0\n\n---\n\nAfter the rule.\n' >> "$TMP/c3j/skills/demo/SKILL.md"
+git -C "$TMP/c3j" add -A && git -C "$TMP/c3j" commit -qm c3j
+_assert_load_bearing 3 "$TMP/c3j" "closing delimiter with trailing spaces, version only in the body"
+
 # 4. Content changed without a version bump — diff-aware, so it needs --base.
 _fixture "$TMP/c4"
 BASE4="$(git -C "$TMP/c4" rev-parse HEAD)"
@@ -314,6 +335,51 @@ SKILLS_LINT_SKIP=3,8 SKILLS_LINT_ROOT="$TMP/c4f" bash "$LINT" --base "$BASE4F" >
   && fail "check 4: in a file whose line 1 is not ---, an edit between the first two rules escaped the version-bump check"
 SKILLS_LINT_SKIP=3,4,8 SKILLS_LINT_ROOT="$TMP/c4f" bash "$LINT" --base "$BASE4F" >/dev/null 2>&1 \
   || fail "check 4 is not load-bearing for an edit in a file without frontmatter"
+CASES=$((CASES + 1))
+
+# 4g. A frontmatter-only edit in a skill whose body holds horizontal rules needs
+#     no bump (#538 item 1). Check 4 reads the base and the working copy through
+#     the same helper; if either side went back to a re-opening `---` range, the
+#     two readings of the unchanged body would differ and this clean edit would
+#     be flagged. 4e alone cannot catch that: a one-sided reader over-detects
+#     there, which still fails the lint as 4e expects.
+_fixture "$TMP/c4g"
+printf '\n---\n\nBetween the rules: original instruction.\n\n---\n\nAfter the rules.\n' \
+  >> "$TMP/c4g/skills/demo/SKILL.md"
+git -C "$TMP/c4g" add -A && git -C "$TMP/c4g" commit -qm c4g-base
+BASE4G="$(git -C "$TMP/c4g" rev-parse HEAD)"
+sedi 's/^description: A demo skill\./description: A demo skill, reworded./' "$TMP/c4g/skills/demo/SKILL.md"
+git -C "$TMP/c4g" add -A && git -C "$TMP/c4g" commit -qm c4g
+SKILLS_LINT_ROOT="$TMP/c4g" bash "$LINT" --base "$BASE4G" >/dev/null 2>&1 \
+  || { SKILLS_LINT_ROOT="$TMP/c4g" bash "$LINT" --base "$BASE4G"; fail "check 4: a frontmatter-only edit in a skill with body rules demanded a bump"; }
+CASES=$((CASES + 1))
+
+# 4h. A closing delimiter with trailing spaces still closes the frontmatter
+#     (#538 item 2), so a body edit after it needs a bump. An exact-match reader
+#     never closes the block and hides the whole body.
+_fixture "$TMP/c4h"
+sedi '6s/$/  /' "$TMP/c4h/skills/demo/SKILL.md"
+git -C "$TMP/c4h" add -A && git -C "$TMP/c4h" commit -qm c4h-base
+BASE4H="$(git -C "$TMP/c4h" rev-parse HEAD)"
+printf '\nNew paragraph, no version bump.\n' >> "$TMP/c4h/skills/demo/SKILL.md"
+git -C "$TMP/c4h" add -A && git -C "$TMP/c4h" commit -qm c4h
+SKILLS_LINT_ROOT="$TMP/c4h" bash "$LINT" --base "$BASE4H" >/dev/null 2>&1 \
+  && fail "check 4: a body edit after a closing delimiter with trailing spaces escaped the version-bump check"
+SKILLS_LINT_SKIP=4 SKILLS_LINT_ROOT="$TMP/c4h" bash "$LINT" --base "$BASE4H" >/dev/null 2>&1 \
+  || fail "check 4 is not load-bearing for a body edit after a closing delimiter with trailing spaces"
+CASES=$((CASES + 1))
+
+# 4i. A line-1 delimiter with a trailing tab still opens the frontmatter (#538
+#     item 2), so a frontmatter-only edit needs no bump. An exact-match reader
+#     reads the whole file as body and demands one.
+_fixture "$TMP/c4i"
+sedi "1s/\$/${TAB}/" "$TMP/c4i/skills/demo/SKILL.md"
+git -C "$TMP/c4i" add -A && git -C "$TMP/c4i" commit -qm c4i-base
+BASE4I="$(git -C "$TMP/c4i" rev-parse HEAD)"
+sedi 's/^description: A demo skill\./description: A demo skill, reworded./' "$TMP/c4i/skills/demo/SKILL.md"
+git -C "$TMP/c4i" add -A && git -C "$TMP/c4i" commit -qm c4i
+SKILLS_LINT_ROOT="$TMP/c4i" bash "$LINT" --base "$BASE4I" >/dev/null 2>&1 \
+  || { SKILLS_LINT_ROOT="$TMP/c4i" bash "$LINT" --base "$BASE4I"; fail "check 4: a frontmatter-only edit under a line-1 delimiter with a trailing tab demanded a bump"; }
 CASES=$((CASES + 1))
 
 # 5. A slash command referenced in prose that neither exists nor is declared.

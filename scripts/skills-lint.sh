@@ -59,12 +59,13 @@ source "$SCRIPT_DIR/lib/check-common.sh"
 
 # Frontmatter is the block that opens with `---` on line 1 and closes at the next
 # `---`. A `/^---$/,/^---$/` sed range re-opens at every later `---`, so body text
-# between two horizontal rules would read as frontmatter (#528).
+# between two horizontal rules would read as frontmatter (#528). A delimiter line
+# may end in spaces or tabs, as YAML allows (#538).
 _frontmatter() {
-  awk 'NR == 1 { if ($0 != "---") exit; print; next } { print } $0 == "---" { exit }' "${1:--}"
+  awk 'NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; print; next } { print } /^---[ \t]*$/ { exit }' "${1:--}"
 }
 _body() {
-  awk 'NR == 1 && $0 == "---" { fm = 1; next } fm && $0 == "---" { fm = 0; next } !fm' "${1:--}"
+  awk 'NR == 1 && /^---[ \t]*$/ { fm = 1; next } fm && /^---[ \t]*$/ { fm = 0; next } !fm' "${1:--}"
 }
 
 # Files that ship as part of the plugin's behaviour or its public documentation.
