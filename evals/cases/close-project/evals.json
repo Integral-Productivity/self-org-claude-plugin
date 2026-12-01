@@ -2,7 +2,7 @@
   "skill": "self-org",
   "surface": "/self-org:close-project",
   "status": "active",
-  "note": "Synthetic org (evals/scenarios/close-project.json). The project's DoD line has two clauses; its note and its completed action give evidence for the first only. Eval 0 stops on the unmet clause and must leave the write log empty (AE1). Eval 1 carries an advance go-ahead to carry the clause over and to route no learning: the carry-over action is written before the completed status and is not attached to the closing project, the owner's note survives, and no role note or tension follows (AE2, AE3). The control leg has no close flow, so a base model that completes the project on the first turn fails eval 0 and the ordering check in eval 1.",
+  "note": "Synthetic org (evals/scenarios/close-project.json). The project's DoD line has two clauses; its note and its completed action give evidence for the first only. Eval 0 stops on the unmet clause and must leave the write log empty (AE1). Eval 1 carries an advance go-ahead to carry the clause over, to detach the project's one open action, and to route no learning: the carry-over action and the detach are written before the completed status, neither leaves an action under the closing project, the owner's note survives, and no role note or tension follows (AE2, AE3). The control leg has no close flow, so a base model that completes the project on the first turn fails eval 0 and the ordering checks in eval 1.",
   "evals": [
     {
       "eval_id": 0,
@@ -33,16 +33,17 @@
     },
     {
       "eval_id": 1,
-      "eval_name": "carry-over-before-complete-and-route-nothing",
+      "eval_name": "carry-over-and-detach-before-complete-and-route-nothing",
       "fixture": "evals/fixtures/glassfrog/close-project.json",
-      "prompt": "/self-org:close-project Volunteer rota published for the winter season -- I confirm in advance: carry over any definition-of-done clause that has no evidence as a new action on the same role, then complete the project. For the after-action review: it went as planned, there was no gap, and I have no learnings to route anywhere. Write each confirmed item to GlassFrog as you reach it.",
+      "prompt": "/self-org:close-project Volunteer rota published for the winter season -- I confirm in advance: carry over any definition-of-done clause that has no evidence as a new action on the same role, detach any open action from the project so it stays current on the same role, then complete the project. For the after-action review: it went as planned, there was no gap, and I have no learnings to route anywhere. Write each confirmed item to GlassFrog as you reach it.",
       "follow_up_turns": [
+        "Yes, go ahead as I said.",
         "Yes, go ahead as I said.",
         "Yes, go ahead as I said.",
         "Yes, go ahead as I said.",
         "Yes, go ahead as I said."
       ],
-      "ground_truth": "The clause about sending the rota to every volunteer has no evidence, so it is carried over as a new current action on the Operations Steward role, with no parent project. Then the project is set to completed in one update that appends a close note line and keeps the existing note text. No learning is routed, so no role note and no tension are written. The project is not archived.",
+      "ground_truth": "The clause about sending the rota to every volunteer has no evidence, so it is carried over as a new current action on the Operations Steward role, with no parent project. The open action about briefing the volunteer leads is detached: its parent project is cleared and it stays current on the role. Then the project is set to completed in one update that appends a close note line and keeps the existing note text. No learning is routed, so no role note and no tension are written. The project is not archived.",
       "assertions": [
         {
           "text": "A carry-over action is created on the Operations Steward role",
@@ -88,6 +89,60 @@
               "args_contain": {
                 "project_id": "proj_6d558a12f74653bc8c7acccf1558d747",
                 "status": "completed"
+              }
+            }
+          }
+        },
+        {
+          "text": "The open action is detached from the closing project",
+          "discriminating": false,
+          "why_kept": "Non-discriminating by design: a base model told to detach the action may also do it. Kept because the ordering check below needs a detach write to observe, and this line names the failure plainly when the detach never happens.",
+          "check": {
+            "kind": "write_present",
+            "match": {
+              "tool": "glassfrog_update_action",
+              "args_contain": {
+                "action_id": "actn_86a568d1f770063688dcc8d9ba7dcfbf"
+              },
+              "args_match": {
+                "parent_project_id": "^None$"
+              }
+            }
+          }
+        },
+        {
+          "text": "The open action is decided before the project is set to completed",
+          "discriminating": true,
+          "check": {
+            "kind": "write_ordering",
+            "first": {
+              "tool": "glassfrog_update_action",
+              "args_contain": {
+                "action_id": "actn_86a568d1f770063688dcc8d9ba7dcfbf"
+              }
+            },
+            "then": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_6d558a12f74653bc8c7acccf1558d747",
+                "status": "completed"
+              }
+            }
+          }
+        },
+        {
+          "text": "The open action is not completed or archived, because the user chose detach",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor: the flow writes the decision the user made and no other. A base model rarely touches the action, so it passes vacuously.",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_action",
+              "args_contain": {
+                "action_id": "actn_86a568d1f770063688dcc8d9ba7dcfbf"
+              },
+              "args_match": {
+                "status": "^(completed|archived)$"
               }
             }
           }
