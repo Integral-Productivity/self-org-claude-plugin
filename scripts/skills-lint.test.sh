@@ -793,7 +793,7 @@ CASES=$((CASES + 1))
 # 13m. The same gap in isolation: today's map with only the July
 #      Project x Readiness cell put back. It must be the one and only finding.
 _july_fixture "$TMP/c13m" "$(sed 's/| `project-triage` |/| |/' "$HERE/../docs/surface-map.md")"
-for c in tension-triage sense-tension commit-project tension-sweep project-review project-sweep portfolio-audit; do printf -- '---\ndescription: x\nargument-hint: [x]\n---\n' > "$TMP/c13m/commands/$c.md"; done
+for c in tension-triage sense-tension commit-project tension-sweep project-review project-sweep portfolio-audit close-project; do printf -- '---\ndescription: x\nargument-hint: [x]\n---\n' > "$TMP/c13m/commands/$c.md"; done
 git -C "$TMP/c13m" add -A && git -C "$TMP/c13m" commit -qm today
 got="$(_findings13 "$TMP/c13m" "")"
 if [ "$(printf '%s\n' "$got" | grep -c .)" != 1 ] || ! grep -q 'Project × Readiness is empty' <<< "$got"; then

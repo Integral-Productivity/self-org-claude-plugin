@@ -16,7 +16,7 @@ Run the steps in order. **Stop at the first step that resolves the project.** St
 
 **Evidence.** The project's note or description says the outcome shipped, a later project on the same role records it as done, or the user says so. A past-tense title is **not** evidence: projects are titled in past tense as an idiom, and status lives only in the status field.
 
-**Outcome.** Draft `status: completed` with a note line naming the evidence (`Triage <timestamp>: completed -- <evidence>`).
+**Outcome.** Draft `status: completed` with a note line naming the evidence (`Triage <timestamp>: completed -- <evidence>`). This is the hygiene path for a project whose outcome was reached some time ago. The deliberate close at the moment work finishes, with a DoD sign-out and a learning router, is `/self-org:close-project` (`./project-close-flow.md`); triage does not run it.
 
 ## Step 2 -- Is it a duplicate?
 

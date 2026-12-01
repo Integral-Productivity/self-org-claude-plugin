@@ -56,4 +56,5 @@ The two tables below are the closed lists. `scripts/skills-lint.sh` check 13 rea
 | **Create** | The work item is written down well-formed, at intake. |
 | **Readiness** | The work item is checked for form, duplicates, and whether it is still real, then routed. |
 | **Quality or disposition** | The work item is judged against its rubric, or turned into its output. |
+| **Close** | The work item is signed off against its definition of done, closed, and what it taught is routed on. |
 | **Hygiene sweep** | Stale, superseded, or orphaned work items are found across a circle and cleaned up. |
