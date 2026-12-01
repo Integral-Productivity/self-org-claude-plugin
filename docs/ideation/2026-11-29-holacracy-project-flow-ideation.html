@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideation: Flow for Holacracy project work</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6169;--card:#ffffff;--line:#d9d6cf;--chip:#ece9e1;--chipfg:#3b3f45;--accent:#2f5d8a;--tint:#eef3f8;}
+@media (prefers-color-scheme: dark){:root{--bg:#16181b;--fg:#e6e6e3;--muted:#a3a7ad;--card:#1f2226;--line:#3a3e44;--chip:#2c3036;--chipfg:#d8dade;--accent:#8db4dc;--tint:#22303d;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.45rem;margin:2.6rem 0 .8rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
+h3{font-size:1.12rem;margin:0 0 .6rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+details.meta{margin:.6rem 0 1.4rem;color:var(--muted);font-size:.92rem}
+details.meta dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.5rem 0 0}
+details.meta dt{font-family:ui-monospace,Menlo,monospace}
+article.idea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.2rem;margin:1.2rem 0}
+article.idea dl{margin:0}
+article.idea dt{font-weight:600;margin-top:.7rem}
+article.idea dd{margin:.15rem 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.2rem 0 .4rem}
+.chip{background:var(--chip);color:var(--chipfg);border-radius:999px;padding:.1rem .65rem;font-size:.85rem}
+.callout{background:var(--tint);border-radius:8px;padding:.8rem 1rem;margin:1rem 0}
+ul.jump{padding-left:1.2rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+.tablewrap{overflow-x:auto}
+th,td{border-bottom:1px solid var(--line);padding:.45rem .5rem;text-align:left;vertical-align:top}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--chip);padding:0 .25rem;border-radius:4px}
+figure{margin:1rem 0;overflow-x:auto}
+figcaption{color:var(--muted);font-size:.88rem}
+svg text{font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:var(--fg)}
+svg .box{fill:var(--card);stroke:var(--accent);stroke-width:1.5}
+svg .gate{fill:var(--tint);stroke:var(--accent);stroke-width:1.5}
+svg .arr{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#ah)}
+footer.composition-signal{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:.8rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Ideation: Flow for Holacracy project work</h1>
+<p class="sub"><time datetime="2026-11-29">2026-11-29</time> · Focus: how might we create a sense of flow for Holacracy project work, by exapting (not extracting) the compound-engineering loop for the self-org plugin?</p>
+</header>
+<details class="meta"><summary>Document metadata</summary>
+<dl><dt>date</dt><dd>2026-11-29</dd><dt>topic</dt><dd>holacracy-project-flow</dd><dt>mode</dt><dd>repo-grounded</dd></dl>
+</details>
+
+<section id="grounding-context">
+<h2>Grounding Context</h2>
+<h3>Codebase Context</h3>
+<p>The self-org plugin (version 1.12.0) is a public plugin for working with Holacracy from inside Claude, with GlassFrog as its backend. Its strategy is "Develop, don't replace": an in-flow co-pilot that models good practice so the person learns. It rules out auto-acting for the organization, automated tension processing, and replacing the role-holder.</p>
+<p>Project work today has four lifecycle stages, from a closed list: Create (<code>commit-project</code>), Readiness (<code>project-triage</code>), Quality (<code>project-review</code>, five adversarial critic lenses) and Hygiene (<code>project-sweep</code>). There is no stage for doing the work and none for closing it with a learning loop. <code>project-triage</code> routes projects to <code>ready-for-agent</code> or <code>ready-for-human</code>, but no surface reads those queues. Actions, where work actually happens, have only a create command in progress (#161) and issues for the rest (#409).</p>
+<p>Constraints that shape every idea: commands that write to GlassFrog are user-only and cannot be started by the model or by another command; every write needs per-item human confirmation; scheduled runs are draft-only; command names follow ADR-0028 (authority verbs, backlog walks, or fixed session names); ADR-0023 routes every sensed gap through one tension intake; ADR-0027 (Proposed, not built) binds a session to a role and a work item. Issue #288 reports that 17 of 19 always-on components are never invoked, so new surface has a cost.</p>
+<h3>Past learnings</h3>
+<p>The full lfg pipeline was too heavy for a prose-only change, so a pipeline needs a light path by size. In a bug bash, the compound step was skipped under time pressure, so compounding holds only when it is a gate. The engineering plugin separates the fixer from the verifier, so maker and checker separation is already a valued pattern.</p>
+<h3>External context</h3>
+<p>Compound engineering runs plan, work, review, compound, and its authors say plan plus review take about 80% of the effort. Flow research names clear goals, immediate feedback and a challenge that fits the skill as conditions, and interruptions as a top barrier; few digital flow interventions have been tested. Other sources used: After-Action Reviews (four questions, about half the time on "what next"), commander's intent (purpose and end state; the executor chooses the means), the WHO surgical checklist (short fixed pause points), Kanban and Little's Law (lower work in progress gives shorter cycle time), and exaptation (Gould and Vrba, 1982). No self-management tool found has a compound step. The web research was search-summary level.</p>
+</section>
+
+<section id="topic-axes">
+<h2>Topic Axes</h2>
+<ol>
+<li>Entering a project: choosing what to work on now, binding the session, loading just enough context.</li>
+<li>Planning the outcome and its next actions.</li>
+<li>Doing the work and staying in flow.</li>
+<li>Reviewing plans and deliverables.</li>
+<li>Closing and compounding.</li>
+</ol>
+</section>
+
+<section id="ranked-ideas">
+<h2>Ranked Ideas</h2>
+<div class="callout"><strong>The exaptation in one line.</strong> Keep compound-engineering's sequence (plan, work, review, compound) and its gates. Leave behind its autonomy (lfg runs to the end) and its single store (learnings go to one folder). In Holacracy, each step stops for the role-holder, and each learning has an owner by authority.</div>
+<ul class="jump">
+<li><a href="#idea-1">1. Close with a sign-out and a three-sink learning router</a></li>
+<li><a href="#idea-2">2. Pull the next project from the triage queue, with a WIP ceiling</a></li>
+<li><a href="#idea-3">3. One critic panel, three targets: plan, deliverable, closure</a></li>
+<li><a href="#idea-4">4. A commander's-intent brief: the DoD line as the contract</a></li>
+<li><a href="#idea-5">5. One action per sitting, with a parking lot</a></li>
+<li><a href="#idea-6">6. One user-started flow session that walks a bound project</a></li>
+<li><a href="#idea-7">7. The pass: a draft-only consumer for ready-for-agent</a></li>
+</ul>
+
+<article class="idea" id="idea-1">
+<h3>1. Close with a sign-out and a three-sink learning router</h3>
+<div class="chips"><span class="chip">Axis 5: Closing and compounding</span><span class="chip">Confidence 80%</span><span class="chip">Complexity Medium</span></div>
+<dl>
+<dt>Description</dt>
+<dd>This is the Holacracy version of <code>ce-compound</code>, and the only stage with no surface today. Closing a project runs two short steps. First, a sign-out reads the project's DoD line (or its outcome, when there is no line), asks for evidence for each clause, and only then offers the <code>completed</code> status, a goal or target progress update, and a role note summary. An unmet clause becomes a final next action instead of a quiet close. Second, a short After-Action Review asks what was expected, what happened, why, and what next, with most of the time on what next. Each learning goes to exactly one home, by authority: a structural gap becomes a tension through the one intake; a recurring check becomes a checklist item or metric (operational, so no proposal is needed); personal craft becomes a role note; a reusable procedure becomes a GlassFrog skill. Every write is confirmed per item. The close is not done until the router has run, but the router may find nothing. Completed closes also feed a read-only committed-to-completed count per role, the project twin of the tension capture-to-processing metric.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>skills/shared/project-well-formedness.md</code> says "A well-stated project outcome is its definition of done" and defines the DoD-as-body convention. direct: <code>STRATEGY.md</code> names the tension capture-to-processing ratio as a key metric; there is no project equivalent. direct: <code>commands/project-triage.md</code> already records a pass as a role note, so the store exists; <code>create_goal_progress_update</code> and <code>create_target_progress_update</code> are in the tool inventory. external: After-Action Review; compound engineering's claim that the compound step is what makes later work easier. reasoned: the bug-bash lesson shows compounding is skipped unless it is a gate; the four sinks map to surfaces that exist (<code>tension-capture</code>, <code>checklist-metric-audit</code>, role notes, skills), and checklist items are operational under the Constitution, which is the basis <code>checklist-metric-audit</code> already relies on.</dd>
+<dt>Rationale</dt>
+<dd>The plugin helps people file and groom projects, not finish them. Closing is where "develop, don't replace" shows most: the practitioner learns to turn experience into structure, and the organization's own tension-to-governance loop becomes the compounding engine. No found self-management tool does this.</dd>
+<dt>Downsides</dt>
+<dd>A mandatory gate can become the "rubric that always finds something" that the rubric itself warns against; "may find nothing" must be a real, fast exit. Past-tense titles are a Holacracy convention, an idiom and not a status signal: the sign-out must still set the status field, and never read "done" from the title's tense. The completed-ratio readout assumes project list calls return enough dates; that is not yet checked.</dd>
+<dt>Confidence</dt><dd>80%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+<figure>
+<svg viewBox="0 0 640 230" width="640" height="230" role="img" aria-label="A learning from the close goes to one of four homes">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+<rect class="gate" x="20" y="85" width="150" height="56" rx="8"/>
+<text x="95" y="109" text-anchor="middle">Sign-out + AAR</text>
+<text x="95" y="127" text-anchor="middle">one learning</text>
+<path class="arr" d="M170,113 C230,113 240,30 300,30"/>
+<path class="arr" d="M170,113 C230,113 240,85 300,85"/>
+<path class="arr" d="M170,113 C230,113 240,140 300,140"/>
+<path class="arr" d="M170,113 C230,113 240,195 300,195"/>
+<rect class="box" x="302" y="10" width="318" height="40" rx="6"/><text x="314" y="35">Structural gap → tension (one intake)</text>
+<rect class="box" x="302" y="65" width="318" height="40" rx="6"/><text x="314" y="90">Recurring check → checklist item or metric</text>
+<rect class="box" x="302" y="120" width="318" height="40" rx="6"/><text x="314" y="145">Personal craft → role note</text>
+<rect class="box" x="302" y="175" width="318" height="40" rx="6"/><text x="314" y="200">Reusable procedure → GlassFrog skill</text>
+</svg>
+<figcaption>Each learning goes to exactly one home, chosen by who has authority over it. Every write is confirmed per item.</figcaption>
+</figure>
+</article>
+
+<article class="idea" id="idea-2">
+<h3>2. Pull the next project from the triage queue, with a WIP ceiling</h3>
+<div class="chips"><span class="chip">Axis 1: Entering a project</span><span class="chip">Confidence 75%</span><span class="chip">Complexity Medium</span></div>
+<dl>
+<dt>Description</dt>
+<dd>The first minute of project work becomes "pick from the queue that triage already built", not "type a project name". The entry step reads the role's <code>ready-for-agent</code> and <code>ready-for-human</code> projects, ranks them (oldest triage line, aging work in progress, supports a goal), and offers the top three with a one-line reason each. Choosing one loads only that project's role context, outcome, DoD line, open actions and last triage line. A soft ceiling on current projects per role turns choosing into a pull: before a new project starts, the step offers to move an aging one to <code>someday</code> or close it, as a per-item confirmed status write. The step itself reads only. When the ADR-0027 binding record exists, its PostToolUse hook records the chosen project from the read; until then, the step works without it.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>commands/project-triage.md</code>: "ready-for-agent or ready-for-human → count it, do not walk it". direct: <code>skills/shared/triage-states.md</code> names "a queue of ready-for-agent work" as a reader that does not exist yet. direct: ADR-0027: "Role only. Nothing asks for the work item." external: Kanban and Little's Law (lower work in progress gives shorter cycle time); aging-WIP policies.</dd>
+<dt>Rationale</dt>
+<dd>Triage output becomes input at the moment someone sits down to work, so the readiness work pays off. Every later stage inherits a session bound to one project. Too many open projects is the flow barrier of "work at the wrong level"; a ceiling addresses it without new GlassFrog fields.</dd>
+<dt>Downsides</dt>
+<dd>A WIP ceiling is a policy choice that people may resist; it must stay soft. The binding hooks are unbuilt, so the first version cannot rely on them. Ranking needs dates the API may not return for every list call.</dd>
+<dt>Confidence</dt><dd>75%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article class="idea" id="idea-3">
+<h3>3. One critic panel, three targets: plan, deliverable, closure</h3>
+<div class="chips"><span class="chip">Axis 4: Reviewing plans and deliverables</span><span class="chip">Confidence 75%</span><span class="chip">Complexity Medium</span></div>
+<dl>
+<dt>Description</dt>
+<dd>This is the exaptation of both <code>ce-doc-review</code> and <code>ce-code-review</code> from one existing asset. <code>project-review</code>'s five adversarial lenses (actionability, goal alignment, scope and authority, assignment fit, red team) take a target. On a draft plan, before it is committed, they ask the questions they ask today. On a deliverable (a document, email, policy draft or code), the "spec" is governance: does it serve the role's purpose and the accountability the project serves, does it stay inside the role's domains and authority, and does it meet the DoD line? On a closure claim, they ask "is it really done?". The finding schema, severity floor and cap, dedupe rule and per-item confirmation stay in one place.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>commands/project-review.md</code> already runs five parallel critic subagents and keeps "Draft and confirm only"; scope-authority and assignment-fit findings route to the tension flow and never write to the project. direct: the rubric's well-placed family includes "within authority", the same test a deliverable must pass. external: registered reports in science (review the method before the data, then judge results against the accepted method). reasoned: the lenses' questions apply to an output as much as to a plan; only the artifact changes.</dd>
+<dt>Rationale</dt>
+<dd>Plan review and deliverable review ship without a second critic implementation, lint surface or dedupe rule, and every lens improvement helps all three targets. No found tool reviews Holacracy deliverables against role purpose; it is the plugin's distinct form of code review, and it teaches people to read their own work through their role.</dd>
+<dt>Downsides</dt>
+<dd>A deliverable often lives outside GlassFrog, so the user must hand it in. Judging against a "frozen" DoD would need a copy of the line in a note, because GlassFrog keeps no description history. Five critics on a small deliverable is heavy, so the size gate in idea 6 matters here.</dd>
+<dt>Confidence</dt><dd>75%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article class="idea" id="idea-4">
+<h3>4. A commander's-intent brief: the DoD line as the contract</h3>
+<div class="chips"><span class="chip">Axis 2: Planning the outcome and its next actions</span><span class="chip">Confidence 65%</span><span class="chip">Complexity Low</span></div>
+<dl>
+<dt>Description</dt>
+<dd>The exaptation of <code>ce-plan</code> is not a plan file. It is a one-screen brief that the human confirms: the role's purpose, the project's end state, the DoD line, "what must be done if nothing else is", the authority limits from the role's accountabilities and domains, and the first next action. The executor, human or agent, chooses the means. The brief splits the plan into the owner role's own next actions and requests to other roles, which those roles may decline; it shows which requests the outcome is blocked on. The DoD line becomes the one handle that planning writes, work shows, review grades against and the sign-out checks. Whether <code>commit-project</code> should require it, instead of treating it as optional, is the open question for the team.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>skills/shared/project-well-formedness.md</code>: "There is no 'definition of done' field in GlassFrog", with the trailing "DoD:" line as the convention. direct: <code>STRATEGY.md</code> rejects "automating the role away". external: commander's intent and mission command; M&amp;A closing checklists, where items owed by the other party are tracked as conditions, not tasks. reasoned: a borrowed engineering planner assumes one executor controls every unit; in Holacracy a plan can only commit the owner role's own actions, so other-role work must be a request (rubric checks "clear owner" and "within authority").</dd>
+<dt>Rationale</dt>
+<dd>Flow needs a clear goal; a brief pinned where the work happens is one. One cheap line of text feeds planning, flow, review and closing, with no schema or sync change, and it gives an agent filler a testable definition of done.</dd>
+<dt>Downsides</dt>
+<dd>The rubric says a clear outcome already is its DoD and warns against manufactured critique, so a required DoD line cuts against the rubric's own caution. Drafting requests to other roles raises a filing question (an action, a tension or a message) that needs a decision.</dd>
+<dt>Confidence</dt><dd>65%</dd>
+<dt>Complexity</dt><dd>Low</dd>
+</dl>
+</article>
+
+<article class="idea" id="idea-5">
+<h3>5. One action per sitting, with a parking lot</h3>
+<div class="chips"><span class="chip">Axis 3: Doing the work and staying in flow</span><span class="chip">Confidence 60%</span><span class="chip">Complexity Medium</span></div>
+<dl>
+<dt>Description</dt>
+<dd>The exaptation of <code>ce-work</code> runs on one next action at a time, sized to one sitting: show the action and the DoD line, do it, mark it done, and name the next physical step before the session ends. The project is only the frame the action loop runs inside. During the sitting, the co-pilot holds back non-essential nudges, the way the aviation "sterile cockpit" rule holds back non-essential talk. One capture key parks a stray tension, a new action or a "this is blocked" note in a session list without leaving the work. Nothing is written mid-sitting. At the end, each parked item goes through the existing capture flows with per-item confirmation, through the one intake.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>docs/surface-map.md</code>: the action row has <code>commit-action</code> (#161) and only issue #409 for every later stage. direct: the rubric's warning that "a rubric that always finds something trains the user to ignore it". external: flow research on interruptions (the self-interruption claim is unconfirmed); the sterile-cockpit rule. reasoned: ADR-0023's single intake is kept, only batched; deferring writes keeps per-item confirmation instead of skipping it.</dd>
+<dt>Rationale</dt>
+<dd>A project is too big a unit to feel progress on; a completed action is the immediate feedback flow needs. The parking lot is the first design in the plugin that protects flow instead of interrupting it, and mid-work is where tensions are sensed and then lost.</dd>
+<dt>Downsides</dt>
+<dd>It depends on building the action surfaces (#161, #409) first. The plugin persists nothing between turns today, so parked items can be lost on compaction until a store exists. The capture key must be added to the decision-keys table. "Hold back nudges" conflicts with "correct in the moment" in the strategy, so the team must decide which corrections are essential.</dd>
+<dt>Confidence</dt><dd>60%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article class="idea" id="idea-6">
+<h3>6. One user-started flow session that walks a bound project</h3>
+<div class="chips"><span class="chip">Axes 1 to 5</span><span class="chip">Confidence 55%</span><span class="chip">Complexity High</span></div>
+<dl>
+<dt>Description</dt>
+<dd>This is the renamed <code>lfg</code>: one session command over one bound project that walks pull (idea 2), brief (idea 4), action loop (idea 5), review (idea 3) and close (idea 1). It cannot chain the existing write commands, because those are user-only and no command may start another. So it is one new user-started command that reuses the shared flow files and subagents (<code>project-critic</code>, <code>project-capture</code>, <code>tension-capture</code>) and, where a separate write command fits better, prints the command for the user to type. A size gate picks the path: a one-action project gets an in-chat brief, a direct action and a short close; a multi-action or cross-role project gets the full panel and a recorded pass. Each stage boundary is a short fixed pause, like the surgical checklist: sign-in before work, time-out before any GlassFrog write, sign-out at close. The sequence travels from <code>lfg</code>; the run-to-the-end autonomy does not.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>CLAUDE.md</code>: a hand-off into a user-only command "names the command for the user to type, or dispatches the matching subagent; it never starts the command". direct: ADR-0028 and <code>evals/command-names.txt</code> allow only the verbs sense, commit, define, propose, file, process, the walks triage, sweep, review, audit, and fixed session names; "energize", Holacracy's own word for doing a role's work, is not on the list. external: WHO surgical checklist pause points. reasoned: the full lfg pipeline was too heavy for a small change, so the light path is a requirement; one entry over shared flows answers #288 better than five new commands.</dd>
+<dt>Rationale</dt>
+<dd>It turns the user's original idea into the front door without five new commands, and the size gate keeps the challenge matched to the work so small projects are not taxed. It is also the integration test that tells the team whether ideas 1 to 5 fit together.</dd>
+<dt>Downsides</dt>
+<dd>It is the largest build, and it depends on most of the others. Naming needs an ADR-0028 amendment and a <code>command-names.txt</code> change in the same pull request: either a new fixed session name, or a new act-type row, because "energize" is not an authority class. Because it writes, lint check 17 makes it user-only. The binding hooks it would lean on are still Proposed.</dd>
+<dt>Confidence</dt><dd>55%</dd>
+<dt>Complexity</dt><dd>High</dd>
+</dl>
+<figure>
+<svg viewBox="0 0 660 150" width="660" height="150" role="img" aria-label="Five stages with a human pause at each boundary">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+<rect class="box" x="10" y="40" width="100" height="46" rx="8"/><text x="60" y="68" text-anchor="middle">Pull</text>
+<rect class="box" x="145" y="40" width="100" height="46" rx="8"/><text x="195" y="68" text-anchor="middle">Brief</text>
+<rect class="box" x="280" y="40" width="100" height="46" rx="8"/><text x="330" y="68" text-anchor="middle">Action loop</text>
+<rect class="box" x="415" y="40" width="100" height="46" rx="8"/><text x="465" y="68" text-anchor="middle">Review</text>
+<rect class="box" x="550" y="40" width="100" height="46" rx="8"/><text x="600" y="68" text-anchor="middle">Close</text>
+<path d="M110,63 L143,63" stroke="#888" stroke-width="1.5" marker-end="url(#ah2)"/>
+<path d="M245,63 L278,63" stroke="#888" stroke-width="1.5" marker-end="url(#ah2)"/>
+<path d="M380,63 L413,63" stroke="#888" stroke-width="1.5" marker-end="url(#ah2)"/>
+<path d="M515,63 L548,63" stroke="#888" stroke-width="1.5" marker-end="url(#ah2)"/>
+<text x="127" y="112" text-anchor="middle">sign-in</text>
+<text x="397" y="112" text-anchor="middle">time-out</text>
+<text x="600" y="112" text-anchor="middle">sign-out</text>
+<text x="330" y="138" text-anchor="middle">Each boundary stops for the role-holder; nothing runs to the end alone.</text>
+</svg>
+<figcaption>The sequence comes from lfg; the pause points come from the surgical checklist.</figcaption>
+</figure>
+</article>
+
+<article class="idea" id="idea-7">
+<h3>7. The pass: a draft-only consumer for ready-for-agent</h3>
+<div class="chips"><span class="chip">Axis 3: Doing the work and staying in flow</span><span class="chip">Confidence 55%</span><span class="chip">Complexity Medium</span></div>
+<dl>
+<dt>Description</dt>
+<dd>In a restaurant kitchen, the expediter checks every plate at the pass, and the cook never serves. Here, an agent filler takes the next action of a <code>ready-for-agent</code> project in a draft-only session. It writes nothing to GlassFrog. It hands back a deliverable and a proposed next action, and the role-holder accepts, returns or rejects each one before any write. Maker and checker stay apart, as the engineering plugin's fixer and verifier do.</dd>
+<dt>Basis</dt>
+<dd>direct: <code>skills/shared/triage-states.md</code> defines <code>ready-for-agent</code> as well enough formed "that an AI agent filler can take the next action", and names its queue as a reader that does not exist. direct: <code>STRATEGY.md</code> rules out "auto-acting on the org's behalf" and "replacing the role-holder", which the draft-only rule and the accept step respect. reasoned: the fixer and verifier precedent shows the maker/checker split is already a chosen pattern.</dd>
+<dt>Rationale</dt>
+<dd>It finishes a pipeline that is half built: today triage routes work into a queue with no exit. It is also the most literal exaptation of <code>ce-work</code> that stays inside the human-confirms rule.</dd>
+<dt>Downsides</dt>
+<dd>Agent-done work rubs against "develop, don't replace"; the team must decide whether the pass is limited to roles an AI agent actually fills. Without the brief from idea 4, an agent has too little to act on.</dd>
+<dt>Confidence</dt><dd>55%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+</section>
+
+<section id="rejection-summary">
+<h2>Rejection Summary</h2>
+<p>48 raw ideas from five frames merged into 20 candidates and 4 combinations. A fresh-context verifier checked each basis; 14 cited quotes held, four were loose or wrong and are corrected above.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>#</th><th>Idea</th><th>Reason Rejected</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Bind first, no new command (the binding step is the lfg)</td><td>Already covered: it restates the planned work-item step in the grounding directive (#451, ADR-0027).</td></tr>
+<tr><td>2</td><td>Progress strip: a Last / Next / Open-question block in the project body</td><td>Duplicates the next action and the role note; a stale strip misleads more than none.</td></tr>
+<tr><td>3</td><td>Cold-reader critic that sees only the GlassFrog record</td><td>The critic subagents already see only shared data, and the actionability lens already applies the substitution test. Marginal.</td></tr>
+<tr><td>4</td><td>Plan as a private file, GlassFrog holds only the contract</td><td>Basis refuted: ADR-0030 is an org-record backend, not a plan store; two sources of truth for one plan.</td></tr>
+<tr><td>5</td><td>Plan in tactical through the async briefing</td><td>Bloats a read-only briefing that already flags stale projects; the supporting source is one essay.</td></tr>
+<tr><td>6</td><td>Add Do and Close to the closed lifecycle list</td><td>Right direction, but it forces cells for every work-item type; better done in the pull request that ships the first Do or Close command.</td></tr>
+<tr><td>7</td><td>Time-out before a deliverable leaves the role</td><td>The plugin cannot see an email or a publish; the GlassFrog-write case is already in ADR-0027 and check-authority. The pause survives inside idea 6.</td></tr>
+<tr><td>8</td><td>Stop-hook sign-out with zero new commands</td><td>Basis refuted: hooks never pose a question (ADR-0027, ADR-0008), and the Stop slot means something else.</td></tr>
+<tr><td>9</td><td>The close writes the next project's first line and tracks recurring corrections</td><td>Correction tracking needs persistence and reads as telemetry; the After-Action part is merged into idea 1.</td></tr>
+<tr><td>10</td><td>Project body as contract and resume point, both linted</td><td>Basis refuted: the lint checks plugin markdown, not live project bodies.</td></tr>
+<tr><td>11</td><td>Lifecycle amendment plus Stop hook as the first Close cell</td><td>Basis refuted: check 13 accepts a command or an issue, not a hook.</td></tr>
+<tr><td>12</td><td>Requests out, not tasks; size-gated run with a token; sign-out runs the DoD; completed ratio; action as unit; sterile cockpit; combined flow command</td><td>Merged into stronger ideas (4, 6, 1, 1, 5, 5 and 6).</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every axis has at least one survivor; no recovery was needed.</p>
+</section>
+
+<footer class="composition-signal">Composed 2026-11-29T08:20Z by ce-ideate from the user's request: "how might we create a sense of flow for Holacracy project work?"</footer>
+</main>
+</body>
+</html>
