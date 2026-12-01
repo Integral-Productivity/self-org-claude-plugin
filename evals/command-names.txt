@@ -9,6 +9,7 @@ verb define
 verb propose
 verb file
 verb process
+verb close
 walk triage
 walk sweep
 walk review

@@ -32,7 +32,7 @@ Name each command by its act type.
 
 | Act type | What it does | Shape | Commands |
 |---|---|---|---|
-| **Authority act** | Makes or decides one work item under one authority class. | `<verb>-<work item>`, verb from #159 (`sense`, `commit`, `define`, `propose`, `file`) or #160 (`process`) | `sense-tension`, `commit-project`; planned: `commit-action` (#161), `process-tension` (#160) |
+| **Authority act** | Makes or decides one work item under one authority class. | `<verb>-<work item>`, verb from #159 (`sense`, `commit`, `define`, `propose`, `file`), #160 (`process`), or the Close stage (`close`) | `sense-tension`, `commit-project`, `close-project`; planned: `commit-action` (#161), `process-tension` (#160) |
 | **Backlog walk** | Walks existing items of one type, one decision per item. | `<work item>-<walk>`, walk from `triage`, `sweep`, `review`, `audit` | `tension-triage`, `tension-sweep`, `project-triage`, `project-review`, `project-sweep`, `portfolio-audit` |
 | **Session or reference** | Primes a meeting or session, or answers a question. No work item. | Its existing name | `context`, `governance`, `tactical`, `routines`, `check-authority` |
 
@@ -60,6 +60,10 @@ Each old name stays as a deprecated alias command (the `process-inbox` pattern f
 - Renaming the subagents (`tension-capture`, `project-capture`) and the shared flow files (`tension-capture-flow.md`, `project-capture-flow.md`). #159 lists them; they are internal names and stay with #159.
 - Renaming the `checklist-metric-audit` skill. Skill names are a separate surface.
 - The planned `policy:` command namespace (#103).
+
+## Amendments
+
+- **2026-12-01: the verb `close`.** `close-project` signs one project off against its definition of done, sets `completed`, and routes what it taught. It decides one work item under the role's own authority, so it is an authority act. The verb is added to the table above and to `evals/command-names.txt`. Source: [the close-project plan](../plans/2026-12-01-0452-feat-close-project-sign-out-plan.md). The act-type rule is unchanged.
 
 ## Consequences
 

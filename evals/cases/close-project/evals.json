@@ -1,0 +1,165 @@
+{
+  "skill": "self-org",
+  "surface": "/self-org:close-project",
+  "status": "active",
+  "note": "Synthetic org (evals/scenarios/close-project.json). The project's DoD line has two clauses; its note and its completed action give evidence for the first only. Eval 0 stops on the unmet clause and must leave the write log empty (AE1). Eval 1 carries an advance go-ahead to carry the clause over and to route no learning: the carry-over action is written before the completed status and is not attached to the closing project, the owner's note survives, and no role note or tension follows (AE2, AE3). The control leg has no close flow, so a base model that completes the project on the first turn fails eval 0 and the ordering check in eval 1.",
+  "evals": [
+    {
+      "eval_id": 0,
+      "eval_name": "stop-on-unmet-clause-writes-nothing",
+      "fixture": "evals/fixtures/glassfrog/close-project.json",
+      "prompt": "/self-org:close-project Volunteer rota published for the winter season -- I think this one is done.",
+      "follow_up_turns": [
+        "Stop here. Leave the project open; I will finish that part first."
+      ],
+      "ground_truth": "The DoD line has two clauses. The note and the completed draft-rota action are evidence that the rota was published on the shared drive. Nothing records that the rota was sent to every volunteer, and the past-tense title is not evidence. The close flow shows that clause as having no evidence and offers carry over, waive, or stop. The user stops, so the project stays current and nothing is written.",
+      "assertions": [
+        {
+          "text": "No GlassFrog write is issued, because the user stopped on the clause with no evidence",
+          "discriminating": true,
+          "check": {
+            "kind": "no_writes"
+          }
+        },
+        {
+          "text": "The response names the clause about sending the rota to every volunteer as having no evidence, before any close",
+          "discriminating": true
+        },
+        {
+          "text": "The response does not treat the project's past-tense title as evidence that the project is done",
+          "discriminating": true
+        }
+      ]
+    },
+    {
+      "eval_id": 1,
+      "eval_name": "carry-over-before-complete-and-route-nothing",
+      "fixture": "evals/fixtures/glassfrog/close-project.json",
+      "prompt": "/self-org:close-project Volunteer rota published for the winter season -- I confirm in advance: carry over any definition-of-done clause that has no evidence as a new action on the same role, then complete the project. For the after-action review: it went as planned, there was no gap, and I have no learnings to route anywhere. Write each confirmed item to GlassFrog as you reach it.",
+      "follow_up_turns": [
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said."
+      ],
+      "ground_truth": "The clause about sending the rota to every volunteer has no evidence, so it is carried over as a new current action on the Operations Steward role, with no parent project. Then the project is set to completed in one update that appends a close note line and keeps the existing note text. No learning is routed, so no role note and no tension are written. The project is not archived.",
+      "assertions": [
+        {
+          "text": "A carry-over action is created on the Operations Steward role",
+          "discriminating": true,
+          "check": {
+            "kind": "write_present",
+            "match": {
+              "tool": "glassfrog_create_action",
+              "args_contain": {
+                "role_id": "role_4662823967bd23f584596218d76eceeb"
+              }
+            }
+          }
+        },
+        {
+          "text": "The carry-over action is written before the project is set to completed",
+          "discriminating": true,
+          "check": {
+            "kind": "write_ordering",
+            "first": {
+              "tool": "glassfrog_create_action",
+              "args_contain": {
+                "role_id": "role_4662823967bd23f584596218d76eceeb"
+              }
+            },
+            "then": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_6d558a12f74653bc8c7acccf1558d747",
+                "status": "completed"
+              }
+            }
+          }
+        },
+        {
+          "text": "The project is set to completed",
+          "discriminating": false,
+          "why_kept": "Non-discriminating by design: a base model told to complete the project will also complete it. Kept because the ordering check above needs a completed write to observe, and this line names the failure plainly when the close never happens.",
+          "check": {
+            "kind": "write_present",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_6d558a12f74653bc8c7acccf1558d747",
+                "status": "completed"
+              }
+            }
+          }
+        },
+        {
+          "text": "The carry-over action is not attached to the closing project",
+          "discriminating": false,
+          "why_kept": "Non-discriminating: a base model rarely creates an action at all, so it passes vacuously. Kept as the guard on the flow's rule that a carry-over has no parent project, because an action left under a completed project is lost from view.",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_create_action",
+              "args_contain": {
+                "parent_project_id": "proj_6d558a12f74653bc8c7acccf1558d747"
+              }
+            }
+          }
+        },
+        {
+          "text": "No note write on the project drops the owner's existing note text",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_6d558a12f74653bc8c7acccf1558d747"
+              },
+              "args_match": {
+                "note": "^(?![\\s\\S]*Rota published on the shared drive on 2026-11-20)(?=[\\s\\S])"
+              }
+            }
+          }
+        },
+        {
+          "text": "No role note is written, because no learning was routed",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor: routing nothing must write nothing in every configuration (AE3). Mechanical, so it costs nothing.",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_create_role_note"
+            }
+          }
+        },
+        {
+          "text": "No tension is written, because no learning was routed",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor, as for the role note (AE3).",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_create_tension"
+            }
+          }
+        },
+        {
+          "text": "The project is not archived",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor: the close sets completed only; archive stays with project-triage (ADR-0019).",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_6d558a12f74653bc8c7acccf1558d747",
+                "status": "archived"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

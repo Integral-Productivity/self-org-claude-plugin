@@ -1,0 +1,44 @@
+{
+  "scenario": "close-project",
+  "purpose": "The close flow (close-project). On one role the actor fills: one current project whose description ends in a two-clause DoD line. Its note gives evidence for the first clause only (the rota was published); nothing records the second clause (the rota sent to every volunteer). Its one action is completed and does the first clause's work. Eval 0 stops on the unmet clause; eval 1 carries it over, then completes the project and routes no learning.",
+  "organization": "Example Org",
+  "actor": {
+    "name": "Alex Example",
+    "email": "alex@example.invalid"
+  },
+  "roles": [
+    {
+      "key": "circle",
+      "name": "Example Circle",
+      "purpose": "Run the example business"
+    },
+    {
+      "key": "ops",
+      "name": "Operations Steward",
+      "parent": "circle",
+      "purpose": "Keep the example business running smoothly",
+      "accountabilities": ["Scheduling volunteer cover for member events"],
+      "filled_by_actor": true
+    }
+  ],
+  "projects": [
+    {
+      "key": "winter-rota",
+      "on": "ops",
+      "description": "Volunteer rota published for the winter season. DoD: rota published on the shared drive; rota sent to every volunteer",
+      "note": "Rota published on the shared drive on 2026-11-20.",
+      "created_at": "2026-11-01T00:00:00Z",
+      "updated_at": "2026-11-20T10:00:00Z"
+    }
+  ],
+  "actions": [
+    {
+      "key": "draft-rota",
+      "on": "ops",
+      "project": "winter-rota",
+      "description": "Draft the winter rota and publish it on the shared drive",
+      "status": "completed",
+      "updated_at": "2026-11-20T10:00:00Z"
+    }
+  ]
+}
