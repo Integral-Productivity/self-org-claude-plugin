@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.13.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.12.0...v1.13.0) (2026-12-01)
+
+
+### Features
+
+* add close-project with a DoD sign-out and a learning router ([#547](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/547)) ([7bf9674](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/7bf96744ad51b2835e8aa2abc7215cdef0d9650a))
+* decide each open action when closing a project ([#548](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/548)) ([#551](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/551)) ([2cfb505](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/2cfb5056e076dbee456e5d8b426408fdbef2dfa0))
+
+
+### Bug Fixes
+
+* **ci:** read the ip-releaser key with the scoped public token ([#540](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/540)) ([#552](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/552)) ([bc43e84](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/bc43e84328af62c54bb299159a26f1f628e61820))
+* **lint:** accept trailing whitespace on frontmatter delimiters ([#542](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/542)) ([1dcc697](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/1dcc697c940e120ca2ecd267f932b00f0073ae65))
+* **lint:** read frontmatter only from the line-1 block ([#539](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/539)) ([8d32241](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/8d3224101eb71d74ad5a2f54ec4e564ea6268a48))
+
 ## [1.12.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.11.2...v1.12.0) (2026-11-24)
 
 
