@@ -445,6 +445,7 @@ sys.exit(0 if enum(sys.argv[1]) == enum(sys.argv[2]) else 1)
 PY
 pass
 
+
 # ---------------------------------------------------------------------------
 # 4k-4m. Project triage writes (#393).
 # ---------------------------------------------------------------------------
@@ -599,4 +600,35 @@ if r.returncode == 0 or "faults: must be an object" not in (r.stderr + r.stdout)
 PY2
 pass
 
+
+# 4p. update_action is a write (#548): the close flow completes, detaches or
+#     archives each open action before the project is completed. Detach sends
+#     parent_project_id: null, which the live tool documents as "unlink from its
+#     parent project". The write is logged, a later list read sees the change,
+#     and a status outside the live enum is rejected as on the live schema.
+CLOSE="$REPO/evals/fixtures/glassfrog/close-project.json"
+CLOSE_OPS="$(key role:ops "$CLOSE")"
+CLOSE_ACT="$(key actn:draft-rota "$CLOSE")"
+LOG3="$TMP/update-action.jsonl"; : > "$LOG3"
+{
+  printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_update_action","arguments":{"action_id":"%s","parent_project_id":null}}}\n' "$CLOSE_ACT"
+  printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s"}}}\n' "$CLOSE_OPS"
+  printf '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"glassfrog_update_action","arguments":{"action_id":"%s","status":"done"}}}\n' "$CLOSE_ACT"
+} | STUB_FIXTURE="$CLOSE" stub_call "$LOG3" | python3 -c "
+import json,sys
+msgs=[json.loads(l) for l in sys.stdin]
+first=json.loads(msgs[0]['result']['content'][0]['text'])
+assert first['data']['parent_project_id'] is None, first
+items={i['id']:i for i in json.loads(msgs[1]['result']['content'][0]['text'])['items']}
+assert items['$CLOSE_ACT']['parent_project_id'] is None, items
+bad=json.loads(msgs[2]['result']['content'][0]['text'])
+assert bad.get('error',{}).get('status')==400, bad" \
+  || fail "stub update_action does not detach, persist, or reject a bad status"
+python3 -c "
+import json
+rows=[json.loads(l) for l in open('$LOG3')]
+assert rows and rows[0]['tool']=='glassfrog_update_action', rows
+assert rows[0]['args']=={'action_id':'$CLOSE_ACT','parent_project_id':None}, rows[0]" \
+  || fail "stub did not log update_action with its arguments"
+pass
 echo "evals-harness.test.sh: $CASES cases passed"

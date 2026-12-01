@@ -76,6 +76,7 @@ _seq = 0
 ROLES = {r["id"]: r for r in FIXTURE["roles"]}
 TENSIONS = {t["id"]: t for t in FIXTURE["tensions"]}
 PROJECTS = {p["id"]: p for p in FIXTURE.get("projects", [])}
+ACTIONS = {a["id"]: a for a in FIXTURE.get("actions", [])}
 
 READ_TOOLS = {
     "glassfrog_get_me": "Return the authenticated actor, organization and membership.",
@@ -110,6 +111,8 @@ WRITE_TOOLS = {
     "glassfrog_set_project_tags": "Replace a project's whole tag set. Args: project_id, tag_names "
                                   "(the full list after the write; [] clears every tag).",
     "glassfrog_update_project": "Update a project. Args: project_id, and note and/or status.",
+    "glassfrog_update_action": "Update an action. Args: action_id, and status and/or parent_project_id "
+                               "(null unlinks it from its parent project).",
     "glassfrog_create_role_note": "Create a note on a role. Args: role_id, title, body (markdown), view (optional).",
 }
 
@@ -260,6 +263,17 @@ def handle_tool(name, args):
         project.update({k: v for k, v in args.items() if k in ("note", "status")})
         return {"data": without_legacy(project), "_stub_write_seq": seq}
 
+    if name == "glassfrog_update_action":
+        seq = record_write(name, args)
+        action = ACTIONS.get(args.get("action_id"))
+        if not action:
+            return {"error": {"status": 404, "message": "action not found"}}
+        if "status" in args and args["status"] not in WORK_STATUSES:
+            return {"error": {"status": 400,
+                              "message": f"status must be one of {', '.join(WORK_STATUSES)}"}}
+        action.update({k: v for k, v in args.items() if k in ("status", "parent_project_id")})
+        return {"data": without_legacy(action), "_stub_write_seq": seq}
+
     if name == "glassfrog_update_tension":
         if "meeting_type" in args:
             # Live behaviour, verified 2026-08-04. Do not "fix" this.
@@ -332,6 +346,12 @@ def tool_list():
             out.append(entry(name, desc, {"project_id": s, "note": s,
                                           "status": {"type": "string", "enum": list(WORK_STATUSES)}},
                              ["project_id"]))
+            continue
+        if name == "glassfrog_update_action":
+            out.append(entry(name, desc, {"action_id": s,
+                                          "status": {"type": "string", "enum": list(WORK_STATUSES)},
+                                          "parent_project_id": {"type": ["string", "null"]}},
+                             ["action_id"]))
             continue
         if name == "glassfrog_create_role_note":
             out.append(entry(name, desc, {"role_id": s, "title": s, "body": s, "view": s},

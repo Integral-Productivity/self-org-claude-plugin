@@ -1,6 +1,6 @@
 # Project Close Flow -- Shared Reference
 
-This document specifies the canonical **close flow** for one GlassFrog project: a sign-out against the project's definition of done (DoD), the close itself, a short after-action review (AAR), and a router that sends each learning to a tension or a role note. Loaded by:
+This document specifies the canonical **close flow** for one GlassFrog project: a sign-out against the project's definition of done (DoD), a decision for each open action, the close itself, a short after-action review (AAR), and a router that sends each learning to a tension or a role note. Loaded by:
 
 - The `/self-org:close-project` command, the only surface that runs it today.
 
@@ -12,7 +12,7 @@ This is the **Close** stage of the project row in `../../docs/surface-map.md`. I
 
 ## The Constitutional Safeguard
 
-> **Draft and confirm only.** Do not call `glassfrog_update_project`, `glassfrog_create_action`, `glassfrog_create_role_project`, or `glassfrog_create_role_note` without an explicit human confirmation of the draft shown. One project per run; never batch. The role-holder judges what "done" means; the flow shows the evidence and never closes a project on its own judgment.
+> **Draft and confirm only.** Do not call `glassfrog_update_project`, `glassfrog_update_action`, `glassfrog_create_action`, `glassfrog_create_role_project`, or `glassfrog_create_role_note` without an explicit human confirmation of the draft shown. One project per run; never batch. The role-holder judges what "done" means; the flow shows the evidence and never closes a project on its own judgment.
 
 The project belongs to a role, and closing it is that role's own call. The flow is an assistant to the sign-out, not an auditor over it: a clause with no evidence is shown, and the role-holder chooses what happens to it.
 
@@ -51,7 +51,7 @@ Announce the context in the first response, for example: *"Closing **Volunteer r
    Open actions on this project: <n>, listed below | none
    ```
 
-   List each `current` action on the project by its description. The flow does not change open actions. Name them so the role-holder can decide, before the close, whether they are carried over, finished, or left as they are.
+   List each `current` action on the project by its description. Point 6 decides each one before the close.
 5. **Decide each clause with no evidence.** Show one decision per clause, in the host's question tool per `./decision-keys.md` Step 3. Make no recommendation: the role-holder judges done. The keys:
 
    ```
@@ -74,16 +74,36 @@ Announce the context in the first response, for example: *"Closing **Volunteer r
    - **`[w] write`.** Ask for the reason in one line, then draft the waiver line `Close <timestamp>: waived -- <clause> (<reason>)`. On the user's confirmation, append it to the project's note with `glassfrog_update_project(project_id, note: <old note + line>)`. Read the note first; never overwrite it.
    - **`[q] quit`.** Stop. Write nothing further. The project keeps its status, and every write already confirmed in this run stays. Say what was written, if anything, and end the run.
 
-**Order of writes.** Every carry-over is written before the close in Step 3. A failed carry-over therefore never leaves a closed project with a lost clause. If a carry-over write fails, report the error, keep the draft, and show the clause decision again.
+6. **Decide each open action.** After the clauses, show one decision for each `current` action whose `parent_project_id` is this project, in the host's question tool per `./decision-keys.md` Step 3. An action left `current` under a `completed` project drops out of view, so every open action gets a decision. Make no recommendation: the role-holder knows whether the work was done, is still needed, or was dropped. The keys:
+
+   ```
+   Open action: <action description>
+   [c] complete  -- the work is done: set the action to completed
+   [l] unlink    -- the work is still needed: clear its parent project; it stays current on the same role
+   [a] archive   -- the work is dropped: set the action to archived
+   [q] quit      -- stop the close; the project stays as it is
+   ```
+
+   Show the write for the key chosen with `[y] yes  [n] no`. On `[y]`, write it:
+
+   ```
+   glassfrog_update_action(action_id, status: "completed")       # [c]
+   glassfrog_update_action(action_id, parent_project_id: null)   # [l]
+   glassfrog_update_action(action_id, status: "archived")        # [a]
+   ```
+
+   `parent_project_id: null` is how the server unlinks an action from its parent project; the action keeps its role and its `current` status. On `[n]`, show the action decision again. On `[q]`, stop as for a clause.
+
+**Order of writes.** Every carry-over and every open-action decision is written before the close in Step 3. A failed write therefore never leaves a closed project with a lost clause or an orphaned action. If a write fails, report the error, keep the draft, and show that decision again.
 
 ## Step 3 -- Close the project
 
-When every clause is met, carried over, or waived, draft the close:
+When every clause is met, carried over, or waived, and every open action is decided, draft the close:
 
 ```
 Project:   <description>
 Status:    current -> completed
-Note line: Close <timestamp>: completed -- <evidence summary>[; carried over: <ids>][; waived: <n> clause(s)]
+Note line: Close <timestamp>: completed -- <evidence summary>[; carried over: <ids>][; waived: <n> clause(s)][; actions: <n> completed, <n> unlinked, <n> archived]
 
 [c] complete  [q] quit
 ```
@@ -101,7 +121,7 @@ Note line: Close <timestamp>: completed -- <evidence summary>[; carried over: <i
 
 **Status is `completed`, never `archived`.** A project the role drops without reaching its outcome is archived, and that path stays with `/self-org:project-triage` ([ADR-0019](../../docs/adr/0019-the-triage-state-vocabulary-lives-in-the-plugin.md)). If the user says the outcome was dropped, not reached, say so and name `/self-org:project-triage` for them to run. Do not start it.
 
-If the write fails, report the error plainly. The project is still open, and the carry-overs from Step 2 stay filed.
+If the write fails, report the error plainly. The project is still open, and the carry-overs and action decisions from Step 2 stay written.
 
 ## Step 4 -- Ask the after-action review
 
@@ -143,6 +163,7 @@ End with one compact block:
 Closed:        <description excerpt>  (completed)
 Carried over:  <id and excerpt per item | none>
 Waived:        <clause per waiver | none>
+Open actions:  <n> completed, <n> unlinked, <n> archived | none
 Learnings:     <n> to a tension, <n> in the role note, <n> skipped | none
 ```
 
@@ -155,7 +176,7 @@ Then return to the conversation.
 - **No auto-close.** Every write passes a confirmation of the draft shown.
 - **No batch.** One project per run.
 - **No archive.** Status is `completed` or unchanged. Archive stays with `/self-org:project-triage` (ADR-0019).
-- **No change to open actions.** The sign-out lists them; the role-holder decides.
+- **No open action left under the closed project.** Each one is completed, unlinked, or archived by the role-holder's choice before the close; the flow never picks for them.
 - **No goal or target update.** A progress update on the project's goal is deferred.
 - **No checklist-item, metric, or GlassFrog-skill sink.** Learnings go to a tension, the role note, or nowhere.
 - **No user-only command started.** A tension goes through the `tension-capture` subagent; triage is named for the user to type.
