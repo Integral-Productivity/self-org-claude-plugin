@@ -25,7 +25,7 @@ The project belongs to a role, and closing it is that role's own call. The flow 
 1. **Resolve the actor and the roles the actor fills** per `./actor-and-role-resolution.md` Steps 1-2. Use the bounded call shape in Step 2; do not restate it here.
 2. **Find the project.**
    - An id (`proj_...`) or a GlassFrog project URL: call `glassfrog_get_project(project_id)`.
-   - Text: call `glassfrog_list_my_projects(status: "current")` and compare the text with each project's description. One match: use it. Several: ask which one, in the host's question tool. None: say so and stop.
+   - Text: call `glassfrog_list_my_projects` with no `status` filter, keep the projects that are `current` or `waiting`, and compare the text with each one's description. The filter takes one value, so a `current` filter would hide a `waiting` project. One match: use it. Several: ask which one, in the host's question tool. None: say so and stop.
 3. **Check the status.** A project that is not `current` or `waiting` is already closed (`completed`, `archived`, `cancelled`) or not started (`scheduled`, `someday`). Say so in one line and stop. Write nothing.
 4. **Check the role.** The project's `role_id` must be a role the actor fills. If it is not, the close is the other role's call: draft the sign-out for its filler (Steps 2-3 as text), write nothing, and stop.
 5. **Read the evidence once.** Read the project's `note`. Call `glassfrog_list_role_actions(role_id)` and keep the actions whose `parent_project_id` is this project.
