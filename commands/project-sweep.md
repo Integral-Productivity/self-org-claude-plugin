@@ -19,11 +19,11 @@ Load the rubric `skills/shared/project-well-formedness.md` at the start — it d
 2. **Resolve scope from $ARGUMENTS.** Default is `mine`:
    - `mine` (default) — the actor's own `current` projects across every role they fill. For each role, `glassfrog_list_role_projects(role_id, status: "current", include: ["actions"])`.
    - `recent` — the same set, restricted to projects whose `created_at` is older than the age threshold (the corroboration signal, surfaced explicitly so the user sees *why* each qualifies).
-   - A circle name — that circle's projects across its roles: `list_role_projects` per role plus `glassfrog_list_sub_projects` for the recursive view.
+   - A circle name — that circle's projects across its roles: `list_role_projects(role_id, include: ["actions"])` per role plus `glassfrog_list_sub_projects` for the recursive view.
 
    **Why the default is `mine`, not `session`:** the tension twin defaults to `session` because tensions are filed into an in-conversation cache. Projects have no such cache — they live only in GlassFrog. So the project analog of "the things in front of me right now" is `mine`: the actor's own current projects.
 
-   Also read each role's `status: "waiting"` projects — the `blocked` signal (step 4) lives there, and a `current`-only load would miss it.
+   Also read each role's `status: "waiting"` projects, with `include: ["actions"]` — the `blocked` signal (step 4) lives there, a `current`-only load would miss it, and the `ready to close` signals read a waiting project's actions too.
 
    If a target can't be resolved (actor fills no role in the named circle, no projects found), name the constraint honestly and stop.
 
