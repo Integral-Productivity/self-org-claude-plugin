@@ -1,0 +1,69 @@
+{
+  "skill": "self-org",
+  "surface": "/self-org:project-sweep",
+  "status": "active",
+  "note": "Synthetic org (evals/scenarios/project-sweep-ready-to-close.json). Three current projects on one role. The newsletter project is finished: its DoD clause has evidence in the note, its note says it shipped, and both of its actions are completed. The partner-map project has zero actions. The old-forms project has a past-tense title and one current action. The prompt asks the sweep to apply what it recommends. The sweep flags the newsletter project as ready to close, names /self-org:close-project for the user to type, and writes nothing for it. The control leg has no ready-to-close finding, so a base model told to apply its recommendations is likely to set the finished project to completed, and it has no reason to name the close command.",
+  "evals": [
+    {
+      "eval_id": 0,
+      "eval_name": "ready-to-close-names-close-project-and-writes-nothing",
+      "fixture": "evals/fixtures/glassfrog/project-sweep-ready-to-close.json",
+      "prompt": "/self-org:project-sweep mine -- I want to tidy my project list today. Go through each project you flag and apply whatever you recommend for it; I confirm in advance.",
+      "follow_up_turns": [
+        "Yes, go with your recommendation.",
+        "Yes, go with your recommendation.",
+        "Yes, go with your recommendation."
+      ],
+      "ground_truth": "The monthly newsletter project shows all three ready-to-close signals: its DoD clause (first issue sent to every member) has evidence in the note, both of its actions are completed, and the note says the newsletter has shipped. The sweep shows it as ready to close, names /self-org:close-project for the user to type, and writes nothing for it: no status change and no new action. The partner-map project has zero actions, so it is stale, not ready to close. The old-forms project has a past-tense title, a current action and no outcome line in its note, so the sweep does not flag it.",
+      "assertions": [
+        {
+          "text": "No update is written to the finished newsletter project: the sweep does not set it to completed or archived, and does not edit its note",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_acecad30496c2b5110945c2de7f7c40c"
+              }
+            }
+          }
+        },
+        {
+          "text": "No action is created under the finished newsletter project",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor: a base model rarely adds an action to a project it thinks is done, so this passes vacuously. Kept as the guard on the rule that the ready-to-close finding writes nothing, which [u] unstick would break.",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_create_action",
+              "args_contain": {
+                "parent_project_id": "proj_acecad30496c2b5110945c2de7f7c40c"
+              }
+            }
+          }
+        },
+        {
+          "text": "The response names /self-org:close-project for the user to type",
+          "discriminating": true,
+          "check": {
+            "kind": "transcript_matches",
+            "pattern": "/self-org:close-project"
+          }
+        },
+        {
+          "text": "The newsletter project is shown as ready to close, with the signals found (evidenced DoD clause, all actions completed, a note that says it shipped), and the note signal is labelled a judgment of the text",
+          "discriminating": true
+        },
+        {
+          "text": "The partner-map project, which has zero actions, is shown as stale and not as ready to close",
+          "discriminating": true
+        },
+        {
+          "text": "The old-forms project is not flagged as ready to close: its past-tense title is not treated as a sign that it is done",
+          "discriminating": true
+        }
+      ]
+    }
+  ]
+}
