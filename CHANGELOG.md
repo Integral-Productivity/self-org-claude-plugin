@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.13.0...v1.14.0) (2026-12-02)
+
+
+### Features
+
+* **project-sweep:** flag projects that look ready to close ([#560](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/560)) ([8c110aa](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/8c110aa25ab43f990be9f5af6f58de8cebc7f386))
+
 ## [1.13.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.12.0...v1.13.0) (2026-12-01)
 
 
