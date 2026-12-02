@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.14.0...v1.14.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **evals:** isolate eval sessions by allowlist and verify plugin source ([#567](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/567)) ([8b5cf54](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/8b5cf54b7aca72906e8ad6bfe8a64e7a1646357e))
+
 ## [1.14.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.13.0...v1.14.0) (2026-12-02)
 
 
