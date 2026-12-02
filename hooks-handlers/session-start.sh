@@ -68,6 +68,22 @@ if [[ -r "$PLUGIN_ROOT/version.txt" ]]; then
   [[ -n "$PLUGIN_VERSION" ]] || PLUGIN_VERSION="unknown"
 fi
 
+# Which copy of the plugin ran, as a class, never a raw path (#152). Desktop-app
+# sessions load the app's own rpm copy, which lags each install; CLI and cloud
+# sessions load the plugin cache. A worktree is not the discriminator: the
+# launch surface is. The class goes in the stamp next to the version, so a
+# transcript says both which version ran and which copy it came from. A raw
+# path would put a home directory into every transcript, so only the class is
+# written. The desktop-app test comes first: its copy can sit under a cache dir.
+case "$PLUGIN_ROOT" in
+  "")                                         PLUGIN_CHANNEL="unknown" ;;
+  */local-agent-mode-sessions/*/rpm/plugin_*) PLUGIN_CHANNEL="desktop-app" ;;
+  */.claude/plugins/cache/*)                  PLUGIN_CHANNEL="cache" ;;
+  *)
+    if [[ -e "$PLUGIN_ROOT/.git" ]]; then PLUGIN_CHANNEL="checkout"
+    else PLUGIN_CHANNEL="other"; fi ;;
+esac
+
 # ---------------------------------------------------------------------------
 # Part 1 -- Role-grounding directive (issue #62, Track A PDCA-1).
 #
@@ -504,7 +520,7 @@ CONDITIONAL
 )
     conditional="${conditional%%@RESOLUTION_DOC@*}${RESOLUTION_DOC}${conditional#*@RESOLUTION_DOC@}"
     # Version stamp outside the heredoc, as for the directive below.
-    conditional="${conditional}"$'\n\n'"_Conditional directive emitted by self-org plugin v${PLUGIN_VERSION}._"
+    conditional="${conditional}"$'\n\n'"_Conditional directive emitted by self-org plugin v${PLUGIN_VERSION} (${PLUGIN_CHANNEL})._"
   fi
   if [[ "$inject" -eq 1 ]]; then
     grounding=$(cat <<'DIRECTIVE'
@@ -524,7 +540,7 @@ DIRECTIVE
     # warns that windows are only comparable within one directive revision. A
     # version string inside the block would change every release and silently
     # break that comparison.
-    grounding="${grounding}"$'\n\n'"_Directive emitted by self-org plugin v${PLUGIN_VERSION}._"
+    grounding="${grounding}"$'\n\n'"_Directive emitted by self-org plugin v${PLUGIN_VERSION} (${PLUGIN_CHANNEL})._"
   fi
 fi
 
@@ -701,7 +717,7 @@ else
   # It deliberately does NOT contain the directive's marker line, so
   # scripts/grounding-readout.sh will not miscount a quiet session as a
   # directive firing.
-  additional_context="_self-org plugin v${PLUGIN_VERSION}: session-start hook ran; nothing to surface._"
+  additional_context="_self-org plugin v${PLUGIN_VERSION} (${PLUGIN_CHANNEL}): session-start hook ran; nothing to surface._"
 fi
 
 # Emit the SessionStart envelope.

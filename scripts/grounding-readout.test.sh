@@ -472,6 +472,41 @@ assert seen.get("0.29.0")==1, seen
 assert d["sessions_without_plugin_version"]==0, d
 ' || fail "the self-org stamp and the old stamp must both be read: $js"
 
+# 10h. plugin_channels_seen -- which COPY ran, read from the channel class the
+#      hook writes after the version (#152). Desktop-app sessions load the
+#      app's own copy, which lags the install; CLI and cloud load the cache.
+#      The version alone cannot tell those apart. Old stamps have no channel
+#      and must be counted as such, and an assistant quoting a stamp must not
+#      score, the same provenance rule as 10c.
+C="$TMP/channels"; mkdir -p "$C"
+cat > "$C/cache.jsonl" <<'JSONL'
+{"type":"attachment","stdout":"{\"additionalContext\":\"**Test plugin: role-grounding directive**\\n\\n_Directive emitted by self-org plugin v1.16.0 (cache)._\"}"}
+JSONL
+cat > "$C/desktop.jsonl" <<'JSONL'
+{"type":"attachment","stdout":"{\"additionalContext\":\"_self-org plugin v1.15.0 (desktop-app): session-start hook ran; nothing to surface._\"}"}
+JSONL
+cat > "$C/old.jsonl" <<'JSONL'
+{"type":"attachment","stdout":"{\"additionalContext\":\"_self-org plugin v1.12.0: session-start hook ran; nothing to surface._\"}"}
+JSONL
+cat > "$C/quoted.jsonl" <<'JSONL'
+{"type":"assistant","text":"The stamp looks like _Directive emitted by self-org plugin v9.9.9 (checkout)._ in a transcript."}
+JSONL
+js="$(CLAUDE_PROJECTS_DIR="$C" bash "$SCRIPT" --hook "$HOOK" --json)"
+echo "$js" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+ch=d["plugin_channels_seen"]
+assert ch=={"cache":1,"desktop-app":1}, ch           # new stamps, per channel
+assert d["sessions_without_plugin_channel"]==2, d    # old stamp + quoted
+v=d["plugin_versions_seen"]                         # the version still reads
+assert v.get("1.16.0")==1 and v.get("1.15.0")==1 and v.get("1.12.0")==1, v
+assert "9.9.9" not in v, v
+' || fail "plugin_channels_seen wrong: $js"
+out="$(CLAUDE_PROJECTS_DIR="$C" bash "$SCRIPT" --hook "$HOOK")"
+echo "$out" | grep -q 'plugin channels seen:' || fail "expected a channels line in the table; got: $out"
+echo "$out" | grep -q 'desktop-app (1)' || fail "expected desktop-app (1) in the channels line; got: $out"
+echo "$out" | grep -q 'no channel stamp (2)' || fail "expected the no-channel count in the channels line; got: $out"
+
 # 11. A transcript whose FIRST record carries no timestamp must still be dated
 #     from a later record, not dropped. Claude Code transcripts routinely open
 #     with a summary/meta record that has none.
