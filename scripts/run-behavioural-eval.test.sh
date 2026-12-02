@@ -1795,12 +1795,12 @@ S="$(sandbox_cases "$RUNNER")"
 # Each mutant removes one rule, and the case for that rule must be what notices.
 MUT="$(make_mutant sandboxskills '("plugins/synced", "skills/synced")' '("plugins/synced",)')" \
   || fail "the skills/synced mutant was not built, so that rule is untested"
-echo "$(sandbox_cases "$MUT")" | grep -q "^skills-synced:" \
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^skills-synced:" \
   || fail "dropping the skills/synced rule went unnoticed"
 MUT="$(make_mutant sandboxsettings \
   'if settings.is_file() and json.loads(settings.read_text() or "{}"):' 'if False:')" \
   || fail "the remote-settings mutant was not built, so that rule is untested"
-echo "$(sandbox_cases "$MUT")" | grep -q "^remote-settings-non-empty:" \
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-non-empty:" \
   || fail "dropping the remote-settings.json rule went unnoticed"
 MUT="$(make_mutant sandboxunparseable \
   '    except (OSError, json.JSONDecodeError):
@@ -1808,12 +1808,12 @@ MUT="$(make_mutant sandboxunparseable \
   '    except (OSError, json.JSONDecodeError):
         pass')" \
   || fail "the unparseable-settings mutant was not built, so failing closed is untested"
-echo "$(sandbox_cases "$MUT")" | grep -q "^remote-settings-unparseable:" \
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-unparseable:" \
   || fail "an unparseable remote-settings.json no longer fails closed, and nothing noticed"
 MUT="$(make_mutant sandboxemptyobj \
   'json.loads(settings.read_text() or "{}")' 'settings.read_text().strip()')" \
   || fail "the empty-object mutant was not built, so the {} exemption is untested"
-echo "$(sandbox_cases "$MUT")" | grep -q "^remote-settings-empty-object:" \
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-empty-object:" \
   || fail "failing the {} the CLI always writes went unnoticed"
 pass
 
