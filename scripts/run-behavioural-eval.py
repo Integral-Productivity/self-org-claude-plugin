@@ -988,7 +988,7 @@ def sandbox_sync_error(config_dir: Path) -> str | None:
     try:
         if settings.is_file() and json.loads(settings.read_text() or "{}"):
             found.append(str(settings))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):  # ValueError covers bad JSON and non-UTF-8 bytes
         found.append(str(settings))
     if not found:
         return None

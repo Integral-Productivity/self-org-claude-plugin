@@ -1810,8 +1810,17 @@ cases = [
              files=(("remote-settings.json", "not json"),)),
      "remote-settings.json"),
 ]
+# Bytes that are not UTF-8 must be named like any other unreadable file, not
+# raise out of the probe's finally block.
+bad = sandbox("remote-settings-not-utf8")
+(bad / "remote-settings.json").write_bytes(b'{"a":"\xff"}')
+cases.append(("remote-settings-not-utf8", bad, "remote-settings.json"))
 for name, config_dir, names in cases:
-    err = runner.sandbox_sync_error(config_dir)
+    try:
+        err = runner.sandbox_sync_error(config_dir)
+    except Exception as exc:  # a raise is a wrong answer for this case, not a clean one
+        print(f"{name}: raised {type(exc).__name__}: {exc}")
+        continue
     if names is None:
         if err is not None:
             print(f"{name}: a clean sandbox was failed: {err}")
@@ -1833,13 +1842,17 @@ MUT="$(make_mutant sandboxsettings \
 S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-non-empty:" \
   || fail "dropping the remote-settings.json rule went unnoticed"
 MUT="$(make_mutant sandboxunparseable \
-  '    except (OSError, json.JSONDecodeError):
+  '    except (OSError, ValueError):  # ValueError covers bad JSON and non-UTF-8 bytes
         found.append(str(settings))' \
-  '    except (OSError, json.JSONDecodeError):
+  '    except (OSError, ValueError):  # ValueError covers bad JSON and non-UTF-8 bytes
         pass')" \
   || fail "the unparseable-settings mutant was not built, so failing closed is untested"
 S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-unparseable:" \
   || fail "an unparseable remote-settings.json no longer fails closed, and nothing noticed"
+MUT="$(make_mutant sandboxutf8 '    except (OSError, ValueError):' '    except (OSError, json.JSONDecodeError):')" \
+  || fail "the non-UTF-8 mutant was not built, so that rule is untested"
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-not-utf8:" \
+  || fail "a non-UTF-8 remote-settings.json crashed the sandbox check unnoticed"
 MUT="$(make_mutant sandboxemptyobj \
   'json.loads(settings.read_text() or "{}")' 'settings.read_text().strip()')" \
   || fail "the empty-object mutant was not built, so the {} exemption is untested"
