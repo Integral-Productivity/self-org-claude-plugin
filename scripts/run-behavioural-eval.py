@@ -32,19 +32,33 @@ simulation of it.
 
 HERMETIC BY CONSTRUCTION
 ------------------------
-The `with_skill` / `without_skill` delta is worthless if the operator's own
-globally-installed copy of this plugin leaks into the `without_skill` leg. Four
-things close that off, and all four are load-bearing:
+The `with_skill` / `without_skill` delta is worthless if any copy of this plugin
+other than the checkout reaches a session: the operator's globally-installed
+copy, or an org-synced copy (#550). Five levers close that off, and all five are
+load-bearing:
 
     CLAUDE_CONFIG_DIR=<empty>  a fresh empty directory per run, so no installed
                                plugin, user setting, hook or memory is visible
+    allowlisted environment    the session gets only the variables it needs to
+                               run (SESSION_ENV_ALLOW), never the parent's whole
+                               environment. A Claude Code cloud session's child
+                               that inherits the remote identity signs in as the
+                               org and syncs the org's plugins and skills into the
+                               "empty" config dir before init, in both legs
     cwd=<sandbox>              a temp directory OUTSIDE this checkout, so
                                CLAUDE.md auto-discovery finds nothing to walk up to
-    --plugin-dir <repo>        the only route by which the plugin enters the
-                               session, given the three neighbours above
+    --plugin-dir <repo>        the route by which the plugin is meant to enter
+                               the session
     --strict-mcp-config        the stub is the only MCP server; the plugin's own
                                .mcp.json (which points at the live production
                                connector) is ignored
+
+The levers are not trusted on their own word. `session_shape_error` reads the
+init event's `plugins` list and checks WHERE this plugin was loaded from:
+`with_skill` must carry exactly the `--plugin-dir` checkout, `without_skill`
+none at all, and an init that does not say fails closed. The `--validate-only`
+probe also checks that the sandbox config dir received no synced plugin, skill
+or remote setting.
 
 Without `--strict-mcp-config` an eval could reach the real GlassFrog. That is not
 a performance concern; it is the reason evals do not run against the live org at
@@ -146,6 +160,41 @@ MCP_SERVER_NAME = "glassfrog-extended"
 # Overridable so the regression suite can drive every path in this file with a
 # fake executor and no API key. Nothing else in here knows the difference.
 CLAUDE_BIN = os.environ.get("BEHAVIOURAL_EVAL_CLAUDE_BIN", "claude")
+
+# The only parent variables an eval session receives (#550). The environment is
+# built by addition: what the CLI needs to start, find its tools, reach the API
+# through a proxy and trust that proxy's CA, and the key the graded tier
+# authenticates with. Everything else is refused, by name or not: the parent's
+# remote identity (CLAUDE_CODE_REMOTE, CLAUDE_SESSION_INGRESS_TOKEN_FILE,
+# CLAUDE_CODE_ORGANIZATION_UUID and the rest of CLAUDE_CODE_*), its plugin and
+# skill sync switches (CLAUDE_CODE_SYNC_PLUGINS, CLAUDE_CODE_SYNC_SKILLS),
+# CLAUDECODE, CLAUDE_CODE_SIMPLE (what `--bare` set), ANTHROPIC_BASE_URL, and
+# every unrelated credential the host happens to hold.
+SESSION_ENV_ALLOW = frozenset({
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TZ",
+    "TMPDIR", "TMP", "TEMP",
+    "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE",
+    "ANTHROPIC_API_KEY",
+    "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy",
+    "NO_PROXY", "no_proxy",
+    "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
+    # The host's own statement that it is a sandbox. Without it a root process
+    # (a container, a cloud session) refuses `--permission-mode
+    # bypassPermissions` and exits before init. It carries no identity.
+    "IS_SANDBOX",
+})
+
+# Set on every session, whatever the parent says. The CLI documents it as
+# turning off nonessential traffic; checked against CLI 2.1.334 only to the
+# extent that the binary reads it. It does NOT stop the #550 sync (measured:
+# the sync ran with it set); the allowlist does that.
+SESSION_ENV_FIXED = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+
+# The regression suite's fake executor takes its knobs from the environment.
+# BEHAVIOURAL_EVAL_EXECUTOR_ENV names them, and they pass only when
+# BEHAVIOURAL_EVAL_CLAUDE_BIN has substituted the executor: a real `claude`
+# started by default never receives a name from it.
+EXECUTOR_SUBSTITUTED = "BEHAVIOURAL_EVAL_CLAUDE_BIN" in os.environ
 
 DEFAULT_CONFIGS = ("with_skill", "without_skill")
 
@@ -708,19 +757,23 @@ def build_command(prompt: str, config: str, cfg_path: Path, model: str | None,
 
 
 def session_env(config_dir: Path) -> dict:
-    """The environment one eval session runs under.
+    """The environment one eval session runs under: an allowlist, not a copy.
 
-    CLAUDECODE is stripped for the same reason run_eval.py strips it: the guard
-    exists to stop two interactive terminals fighting, and a subprocess is not
-    that. CLAUDE_CODE_SIMPLE was what `--bare` set; it is stripped so an
-    inherited value cannot reimpose the mode this runner just stopped using.
-
-    CLAUDE_CONFIG_DIR is the hermeticity lever. Pointed at an empty directory it
-    hides every installed plugin, user setting, hook and memory file — the job
-    `--bare` used to do, without also taking the `Skill` tool away with it.
+    Two levers hold together here. CLAUDE_CONFIG_DIR, pointed at an empty
+    directory, hides every installed plugin, user setting, hook and memory file
+    — the job `--bare` used to do, without also taking the `Skill` tool away.
+    But an empty config dir stays empty only if nothing fills it: a child that
+    inherits a Claude Code cloud session's remote identity signs in as the org
+    and syncs its plugins and skills into that directory before init (#550). So
+    the session gets only the SESSION_ENV_ALLOW variables the parent has, plus
+    SESSION_ENV_FIXED, plus the config dir. CLAUDECODE and CLAUDE_CODE_SIMPLE,
+    once stripped by name, are simply not on the list.
     """
-    env = {k: v for k, v in os.environ.items()
-           if k not in ("CLAUDECODE", "CLAUDE_CODE_SIMPLE")}
+    allowed = set(SESSION_ENV_ALLOW)
+    if EXECUTOR_SUBSTITUTED:
+        allowed |= set(os.environ.get("BEHAVIOURAL_EVAL_EXECUTOR_ENV", "").split())
+    env = {k: os.environ[k] for k in allowed if k in os.environ}
+    env.update(SESSION_ENV_FIXED)
     env["CLAUDE_CONFIG_DIR"] = str(config_dir)
     return env
 
@@ -729,6 +782,65 @@ def init_event(events: list) -> dict | None:
     for event in events:
         if event.get("type") == "system" and event.get("subtype") == "init":
             return event
+    return None
+
+
+def same_path(a, b) -> bool:
+    try:
+        return os.path.realpath(str(a)) == os.path.realpath(str(b))
+    except (TypeError, ValueError):
+        return False
+
+
+def plugin_copies(init: dict) -> list | None:
+    """This plugin's entries in the init event's `plugins` list.
+
+    None when the init carries no `plugins` list, which means the session's
+    plugin sources cannot be read at all.
+    """
+    plugins = init.get("plugins")
+    if not isinstance(plugins, list):
+        return None
+    return [p for p in plugins
+            if isinstance(p, dict) and p.get("name") == PLUGIN_NAME]
+
+
+def describe_copy(copy: dict) -> str:
+    return f"{copy.get('path')} ({copy.get('source') or 'source not reported'})"
+
+
+def plugin_source_error(init: dict, config: str) -> str | None:
+    """Was this plugin loaded from the checkout, and only from there?
+
+    The CLI lists every loaded plugin in init's `plugins`, with its path and a
+    source (`self-org@inline` for `--plugin-dir`, `self-org@synced` for an
+    org-synced copy under the config dir's `plugins/synced/`). `with_skill`
+    must carry exactly one copy, the `--plugin-dir` checkout. `without_skill`
+    must carry none. An init that does not list its plugins fails closed: the
+    namespace match alone cannot tell the checkout from an org copy (#550).
+    """
+    copies = plugin_copies(init)
+    if copies is None:
+        return (f"the init event listed no plugins, so the source of any "
+                f"{PLUGIN_NAME} copy in {config} could not be verified; refusing "
+                f"to fall back to matching the {PLUGIN_NAME}: command prefix (#550)")
+    if config == "with_skill":
+        foreign = [c for c in copies if not same_path(c.get("path"), REPO)]
+        if foreign:
+            return (f"a {PLUGIN_NAME} copy from outside --plugin-dir loaded into "
+                    f"with_skill: {'; '.join(describe_copy(c) for c in foreign)}. "
+                    f"with_skill would measure that copy, not the checkout at "
+                    f"--plugin-dir {REPO} (#550)")
+        registered = any(str(c).startswith(PLUGIN_NAME + ":")
+                         for c in (init.get("slash_commands") or []))
+        if registered and not copies:
+            return (f"{PLUGIN_NAME}: commands are registered in with_skill, but "
+                    f"the init event attributes no {PLUGIN_NAME} copy to "
+                    f"--plugin-dir {REPO}, so their source could not be verified")
+    elif copies:
+        return (f"the {PLUGIN_NAME} plugin leaked into {config} from "
+                f"{'; '.join(describe_copy(c) for c in copies)} — the control is "
+                f"not a real absence (#550)")
     return None
 
 
@@ -751,6 +863,12 @@ def session_shape_error(events: list, config: str) -> str | None:
                 "matter what --plugin-dir loaded (#226). Tools offered: "
                 + ", ".join(sorted(t for t in (init.get("tools") or [])
                                    if not t.startswith("mcp__"))))
+
+    # Where the plugin came from, before whether its namespace exists. A
+    # namespace says nothing about which copy registered it (#550).
+    problem = plugin_source_error(init, config)
+    if problem:
+        return problem
 
     registered = [c for c in (init.get("slash_commands") or [])
                   if c.startswith(PLUGIN_NAME + ":")]
@@ -779,6 +897,15 @@ def probe_session(config: str, timeout: int = 120) -> tuple[bool, str]:
 
     The process is killed the moment init arrives, so a machine that DOES hold
     ANTHROPIC_API_KEY is not billed for a turn either.
+
+    "Before it authenticates" holds for the model call, not for every sign-in.
+    A child that inherits a Claude Code cloud session's remote identity signs in
+    as the org and syncs its plugins and skills into the sandbox config dir
+    before init (#550). The allowlisted environment (session_env) withholds that
+    identity. The probe checks both halves: init's plugin sources through
+    session_shape_error, and the sandbox config dir after the probe through
+    sandbox_sync_error, so a sync that registered nothing of this plugin is
+    still reported.
     """
     sandbox = Path(tempfile.mkdtemp(prefix="self-org-probe-"))
     config_dir = sandbox / "claude-config"
@@ -824,6 +951,7 @@ def probe_session(config: str, timeout: int = 120) -> tuple[bool, str]:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             pass
+        synced = sandbox_sync_error(config_dir)
         shutil.rmtree(sandbox, ignore_errors=True)
 
     if init is None:
@@ -831,11 +959,42 @@ def probe_session(config: str, timeout: int = 120) -> tuple[bool, str]:
     problem = session_shape_error([init], config)
     if problem:
         return False, problem
+    if synced:
+        return False, synced
     builtins = sorted(t for t in (init.get("tools") or []) if not t.startswith("mcp__"))
     registered = [c for c in (init.get("slash_commands") or [])
                   if c.startswith(PLUGIN_NAME + ":")]
+    copies = plugin_copies(init) or []
+    source = "; ".join(describe_copy(c) for c in copies) or "none"
     return True, (f"tools: {', '.join(builtins)}; "
-                  f"{PLUGIN_NAME} commands registered: {len(registered)}")
+                  f"{PLUGIN_NAME} commands registered: {len(registered)}; "
+                  f"{PLUGIN_NAME} source: {source}")
+
+
+def sandbox_sync_error(config_dir: Path) -> str | None:
+    """Did anything sync into a session's empty config dir?
+
+    In a #550 session the CLI writes the org's plugins to `plugins/synced/` and
+    its skills to `skills/synced/` under CLAUDE_CONFIG_DIR, and its remote
+    managed settings to `remote-settings.json`. Any of those means the session
+    signed in as somebody and pulled their configuration, whether or not it
+    registered this plugin. The CLI also writes `remote-settings.json` holding
+    `{}` with no identity at all (measured, CLI 2.1.334), so only a non-empty
+    one counts.
+    """
+    found = [f"{config_dir / sub}" for sub in ("plugins/synced", "skills/synced")
+             if (config_dir / sub).is_dir() and any((config_dir / sub).iterdir())]
+    settings = config_dir / "remote-settings.json"
+    try:
+        if settings.is_file() and json.loads(settings.read_text() or "{}"):
+            found.append(str(settings))
+    except (OSError, ValueError):  # ValueError covers bad JSON and non-UTF-8 bytes
+        found.append(str(settings))
+    if not found:
+        return None
+    return ("the sandbox config dir was written by a sync the session should not "
+            f"have been able to run: {', '.join(found)}. The session environment "
+            "let a remote identity through (#550)")
 
 
 def contamination_error(events: list, config: str) -> str | None:
@@ -912,9 +1071,11 @@ def run_turn(cmd: list[str], workdir: Path, config_dir: Path,
             detail = str(event.get("result") or event.get("subtype") or "unknown").strip()
             hint = ""
             if "not logged in" in detail.lower() or "login" in detail.lower():
-                hint = (" — the session authenticates with ANTHROPIC_API_KEY; note that "
-                        "CLAUDE_CONFIG_DIR is redirected to an empty sandbox, so a login "
-                        "stored in the operator's own config dir is not visible")
+                hint = (" — the session authenticates with ANTHROPIC_API_KEY only. Its "
+                        "environment is an allowlist (SESSION_ENV_ALLOW) that withholds "
+                        "any inherited remote identity, and CLAUDE_CONFIG_DIR is "
+                        "redirected to an empty sandbox, so a login stored in the "
+                        "operator's own config dir is not visible either")
             return events, f"the session reported an error: {detail[:300]}{hint}"
         break
     return events, None

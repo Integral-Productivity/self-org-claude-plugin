@@ -6,7 +6,8 @@ Date: 2026-08-06
 
 Accepted. Amends [ADR-0012](0012-test-the-skills-not-just-the-scaffolding.md), which
 established the graded behavioural tier but did not specify how a session is
-isolated.
+isolated. Amended 2026-12-02 by #550: the empty config dir is not enough on its
+own (see the last section).
 
 ## Context
 
@@ -110,3 +111,29 @@ tool calls do not surface in the parent event stream, so a control run that
 delegated a filesystem search would not be caught. Stated in the runner's
 docstring rather than papered over: an unverifiable claim in the file that
 documents the harness is the mechanism by which #226 survived.
+
+## Amendment, 2026-12-02: the environment is an allowlist, and the source is checked
+
+[#550](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/550)
+showed that the Decision above did not hold in a Claude Code cloud session. The
+runner copied the parent environment into each session, minus two keys. The
+child inherited the cloud session's remote identity, signed in as the org, and
+synced the org's copy of self-org (plugins, skills and remote settings) into the
+"empty" `CLAUDE_CONFIG_DIR` before init, in both legs. The session-shape check
+matched only the `self-org:` command prefix, so `with_skill` passed on the org
+copy and `without_skill` reported a leak with no source.
+
+Two changes to the Decision:
+
+- **The session environment is built by addition.** Each session gets only the
+  variables in the runner's `SESSION_ENV_ALLOW`, plus the per-run
+  `CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. A
+  denylist over an inherited environment cannot name the sources it does not
+  know about.
+- **The plugin is identified by source, not by name.** The shape check reads the
+  init event's `plugins` list: `with_skill` must load self-org from the
+  `--plugin-dir` checkout and nothing else, `without_skill` must load none, and
+  an init that does not say fails closed. `--validate-only` also fails when the
+  sandbox config dir received a synced plugin, skill or remote setting.
+
+The config-dir, cwd, `--tools` and `--strict-mcp-config` levers stay as decided.

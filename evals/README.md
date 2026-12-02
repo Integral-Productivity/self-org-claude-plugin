@@ -173,13 +173,24 @@ ANTHROPIC_API_KEY=... python3 scripts/run-behavioural-eval.py \
   --case evals/cases/capture-tension/evals.json
 ```
 
-Each run is hermetic by construction: `CLAUDE_CONFIG_DIR` pointed at an empty
-per-run directory (no installed plugin, setting, hook or memory), a cwd in a temp
-sandbox outside this checkout (nothing for `CLAUDE.md` discovery to walk up to),
-`--plugin-dir` as the only route by which the plugin enters the session, and
+Each run is isolated by five levers: `CLAUDE_CONFIG_DIR` pointed at an empty
+per-run directory (no installed plugin, setting, hook or memory), an allowlisted
+session environment (`SESSION_ENV_ALLOW` in the runner, never the parent's whole
+environment), a cwd in a temp sandbox outside this checkout (nothing for
+`CLAUDE.md` discovery to walk up to), `--plugin-dir` as the route by which the
+plugin is meant to enter the session, and
 `--strict-mcp-config` so the stub is the only MCP server. That last one is not
 tidiness — without it the plugin's own `.mcp.json` loads too, and it points at
 the **production** GlassFrog connector.
+
+The levers are checked, not trusted. Before #550 the empty config dir was taken
+as proof that no other copy could load. In a Claude Code cloud session that was
+false: the child inherited the remote identity and synced an org copy of
+self-org into the "empty" dir, in both legs. Now the session-shape check reads
+the init event's `plugins` list and fails unless `with_skill` loaded self-org
+from the checkout and `without_skill` loaded none, and `--validate-only` also
+fails when the sandbox config dir received a synced plugin, skill or remote
+setting.
 
 This used to be one flag, `--bare`. It also removed the `Skill` tool, which made
 every with/without delta the graded tier produced a comparison of the base model

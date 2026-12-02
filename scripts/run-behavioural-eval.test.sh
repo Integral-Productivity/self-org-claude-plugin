@@ -135,10 +135,12 @@ if "--json-schema" not in argv:
         json.dump({"id": SESSION_ID, "turn": TURN}, open(store, "w"))
 
 # The session/init event, emitted first exactly as the real CLI emits it. Its
-# `tools` and `slash_commands` are what session_shape_error reads, and the fake
-# has to model the real dependency: --plugin-dir is what registers the plugin's
-# namespace, and nothing else does. Each env knob below reproduces one live
-# failure mode rather than a hypothetical one.
+# `tools`, `slash_commands` and `plugins` are what session_shape_error reads.
+# The real CLI (2.1.x) lists every loaded plugin in `plugins` with its name,
+# path and source: `--plugin-dir` shows as `<name>@inline` at the given path, an
+# org-synced copy as `<name>@synced` under $CLAUDE_CONFIG_DIR/plugins/synced/.
+# Each env knob below reproduces one live failure mode rather than a
+# hypothetical one.
 if "--json-schema" not in argv:
     has_plugin = "--plugin-dir" in argv
     # What `--bare` actually offered: no Skill, so no skill could ever fire.
@@ -146,16 +148,53 @@ if "--json-schema" not in argv:
              else ["Task", "Read", "Skill"])
     commands = ["deep-research", "code-review"]
     plugin_cmds = [f"{PLUGIN_NS}:capture-tension", f"{PLUGIN_NS}:tension-triage"]
+    plugins = [{"name": "cc-plugin-telemetry", "path": "builtin",
+                "source": "cc-plugin-telemetry@builtin"}]
+    def register(cmds):
+        commands.extend(c for c in cmds if c not in commands)
     if has_plugin and not os.environ.get("FAKE_PLUGIN_NOT_LOADED"):
-        commands += plugin_cmds
-    if not has_plugin and os.environ.get("FAKE_PLUGIN_LEAK"):
-        commands += plugin_cmds
+        register(plugin_cmds)
+        plugins.append({"name": PLUGIN_NS, "path": opt("--plugin-dir"),
+                        "source": f"{PLUGIN_NS}@inline"})
+    # A copy whose commands register but which the init event does not
+    # attribute to any source. The runner can still see the namespace leak.
+    # With FAKE_PLUGIN_NOT_LOADED it also reaches with_skill, in place of the
+    # checkout's own registration.
+    if os.environ.get("FAKE_PLUGIN_LEAK") and (
+            not has_plugin or os.environ.get("FAKE_PLUGIN_NOT_LOADED")):
+        register(plugin_cmds)
+    # The #550 route. In a Claude Code cloud session the child inherits the
+    # parent's remote identity, signs in as the org, and syncs the org's plugins
+    # into the EMPTY config dir before init, in both legs. The fake models the
+    # dependency, not just the outcome: the sync fires only when the trigger
+    # variables reach this process. FAKE_ORG_SYNC_FORCED skips the trigger, so
+    # the runner's source check can be proven on its own.
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR", ".")
+    synced_root = os.path.join(config_dir, "plugins", "synced", "fake-org")
+    triggered = (os.environ.get("FAKE_ORG_SYNC")
+                 and os.environ.get("CLAUDE_CODE_REMOTE")
+                 and os.environ.get("CLAUDE_CODE_SYNC_PLUGINS"))
+    if triggered or os.environ.get("FAKE_ORG_SYNC_FORCED"):
+        org_copy = os.path.join(synced_root, PLUGIN_NS)
+        os.makedirs(org_copy, exist_ok=True)
+        register(plugin_cmds)
+        plugins.append({"name": PLUGIN_NS, "path": org_copy,
+                        "source": f"{PLUGIN_NS}@synced"})
+    # A sync that wrote other plugins into the sandbox and registered nothing of
+    # this one. The session shape looks clean; only the sandbox shows it.
+    if os.environ.get("FAKE_SYNC_FILES_ONLY"):
+        os.makedirs(os.path.join(synced_root, "some-other-plugin"), exist_ok=True)
+    init = {"type": "system", "subtype": "init",
+            "tools": tools + [f"mcp__glassfrog-extended__{t}" for t in
+                              ("glassfrog_get_me", "glassfrog_create_tension")],
+            "mcp_servers": [{"name": "glassfrog-extended", "status": "connected"}],
+            "slash_commands": commands, "plugins": plugins,
+            "session_id": SESSION_ID}
+    # A CLI too old (or too new) to report where its plugins came from.
+    if os.environ.get("FAKE_NO_PLUGINS_FIELD"):
+        del init["plugins"]
     if not os.environ.get("FAKE_NO_INIT"):
-        print(json.dumps({"type": "system", "subtype": "init",
-                          "tools": tools + [f"mcp__glassfrog-extended__{t}" for t in
-                                            ("glassfrog_get_me", "glassfrog_create_tension")],
-                          "mcp_servers": [{"name": "glassfrog-extended", "status": "connected"}],
-                          "slash_commands": commands, "session_id": SESSION_ID}))
+        print(json.dumps(init))
 
 # A well-formed event stream that reports an error. This is what the real CLI
 # emits when it cannot authenticate, and it is NOT an empty stream.
@@ -301,6 +340,20 @@ cat > "$TMP/fake-claude" <<EOF
 exec $FAKE "\$@"
 EOF
 chmod +x "$TMP/fake-claude"
+
+# The runner builds every session's environment from an allowlist (#550), so the
+# fake's knobs no longer arrive by inheritance. They are named here, once, and
+# the runner passes exactly these through, and only because
+# BEHAVIOURAL_EVAL_CLAUDE_BIN substitutes the executor: a real `claude` never
+# receives them. The #550 trigger variables (CLAUDE_CODE_REMOTE,
+# CLAUDE_CODE_SYNC_PLUGINS) are deliberately NOT on this list; § 10f proves
+# they stop at the runner.
+export BEHAVIOURAL_EVAL_EXECUTOR_ENV="PLUGIN_NS FAKE_PLAN CACHE_INVOKE_LOG \
+FAKE_NO_VERSION FAKE_VERSION_NONZERO FAKE_SPLIT_MODEL FAKE_CLAUDE_DIE \
+FAKE_RESUME_FAIL FAKE_NO_SKILL_TOOL FAKE_PLUGIN_NOT_LOADED FAKE_PLUGIN_LEAK \
+FAKE_NO_INIT FAKE_CLAUDE_AUTH_FAIL FAKE_GRADER_DIE FAKE_READ_PATH \
+FAKE_EXOTIC_USAGE FAKE_MULTI_MODEL FAKE_USAGE_MISMATCH FAKE_AUX_MODEL_FIRST \
+FAKE_ORG_SYNC FAKE_ORG_SYNC_FORCED FAKE_SYNC_FILES_ONLY FAKE_NO_PLUGINS_FIELD"
 
 # A logging variant used only by § 14 (the cache index). It records every
 # invocation's argv to $CACHE_INVOKE_LOG before delegating to the same fake
@@ -656,15 +709,17 @@ for cmd, label in ((with_skill, "with_skill"), (without, "without_skill")):
     for withheld in ("Bash", "Glob", "Grep", "Write"):
         assert withheld not in tools, (label, withheld, tools)
 
-# --plugin-dir is the only route by which the plugin enters the session, given
-# the empty CLAUDE_CONFIG_DIR and the out-of-tree cwd. If without_skill ever
-# carried it, the delta would be measuring noise.
+# --plugin-dir is the route by which the plugin is meant to enter the session.
+# If without_skill ever carried it, the delta would be measuring noise. That it
+# is the ONLY route is not a property of the command line: an inherited remote
+# identity can sync an org copy in as well (#550). § 10f covers that route.
 assert "--plugin-dir" in with_skill, with_skill
 assert "--plugin-dir" not in without, without
 
-# CLAUDE_CONFIG_DIR is what now hides the operator's installed plugins, settings
-# and hooks. Inheriting the real one would put a globally-installed copy of this
-# very plugin into the control leg.
+# CLAUDE_CONFIG_DIR hides the operator's installed plugins, settings and hooks.
+# Inheriting the real one would put a globally-installed copy of this very
+# plugin into the control leg. The rest of the environment is an allowlist;
+# § 10f proves that half.
 env = runner.session_env(pathlib.Path("/sandbox/cfg"))
 assert env["CLAUDE_CONFIG_DIR"] == "/sandbox/cfg", env.get("CLAUDE_CONFIG_DIR")
 assert "CLAUDECODE" not in env
@@ -1393,9 +1448,10 @@ E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-noload-mut" with_ski
 unset FAKE_PLUGIN_NOT_LOADED
 pass
 
-# 10c. The mirror: the plugin present in a leg that is supposed to be without it.
-#      An operator's globally-installed copy is the live route for this, which is
-#      what --bare was originally protecting against and CLAUDE_CONFIG_DIR now does.
+# 10c. The mirror: the plugin's commands present in a leg that is supposed to be
+#      without it, from a copy the init event does not attribute to any source.
+#      A leak the init DOES attribute (an org-synced copy, #550) is caught
+#      earlier and named by its path; § 10f covers it.
 export FAKE_PLUGIN_LEAK=1
 E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-leak" without_skill)"
 case "$E" in
@@ -1453,6 +1509,166 @@ export FAKE_READ_PATH="$TMP/mut-reach"
 E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-reach-mut" without_skill)"
 [ -z "$E" ] || fail "the filesystem-reach defect was caught by another check: $E"
 unset FAKE_READ_PATH
+pass
+
+# 10f. An org-synced copy (#550). In a Claude Code cloud session, a child
+#      process that inherits the parent's environment also inherits its remote
+#      identity: it signs in as the org and syncs the org's plugins into the
+#      "empty" CLAUDE_CONFIG_DIR before init, in BOTH legs. Two things close
+#      that: the session environment is an allowlist, and the shape check reads
+#      WHERE the plugin was loaded from, not only that its namespace exists.
+#      Each half has its own assertions and its own mutant.
+#
+#      (1) The environment is an allowlist. A stand-in for the #550 trigger
+#      variables and an arbitrary canary are in the parent; neither reaches the
+#      session, and every key the session gets is one the runner declares.
+python3 - "$RUNNER" <<'PY' || fail "the session environment is not an allowlist (#550)"
+import importlib.util, os, pathlib, sys
+
+def load(**env):
+    """A fresh runner, imported under exactly these BEHAVIOURAL_EVAL_* values."""
+    for key in ("BEHAVIOURAL_EVAL_CLAUDE_BIN", "BEHAVIOURAL_EVAL_EXECUTOR_ENV"):
+        os.environ.pop(key, None)
+    os.environ.update(env)
+    spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    return module
+
+trigger = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_CODE_SYNC_PLUGINS": "1",
+           "CLAUDE_SESSION_INGRESS_TOKEN_FILE": "/nonexistent/token",
+           "CLAUDE_CODE_ORGANIZATION_UUID": "00000000-0000-0000-0000-000000000000"}
+os.environ.update(trigger)
+os.environ["SELF_ORG_EVAL_CANARY"] = "1"
+os.environ["PATH"] = os.environ.get("PATH", "/usr/bin")
+
+runner = load()
+env = runner.session_env(pathlib.Path("/sandbox/cfg"))
+for key in (*trigger, "SELF_ORG_EVAL_CANARY"):
+    assert key not in env, f"{key} reached the session"
+assert env["CLAUDE_CONFIG_DIR"] == "/sandbox/cfg", env.get("CLAUDE_CONFIG_DIR")
+assert env.get("PATH") == os.environ["PATH"], "PATH did not reach the session"
+
+# What the session needs must still get through: the graded tier's credential,
+# the host's proxy and CA settings, and the sandbox flag a root host needs for
+# bypassPermissions. A name dropped from the allowlist would otherwise fail only
+# at the nightly's auth step.
+needed = {"ANTHROPIC_API_KEY": "sk-test", "IS_SANDBOX": "1",
+          "HTTPS_PROXY": "http://proxy.invalid:3128",
+          "NODE_EXTRA_CA_CERTS": "/etc/ssl/extra.pem",
+          "SSL_CERT_FILE": "/etc/ssl/cert.pem"}
+os.environ.update(needed)
+os.environ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "0"
+env = runner.session_env(pathlib.Path("/sandbox/cfg"))
+for key, value in needed.items():
+    assert env.get(key) == value, f"{key} did not reach the session"
+assert env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") == "1", \
+    "SESSION_ENV_FIXED was not applied over the parent's value"
+for key in needed:
+    del os.environ[key]
+del os.environ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"]
+
+# The plugin-source check compares resolved paths: a checkout reached through a
+# symlink or written with a trailing slash is the same checkout.
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    real = pathlib.Path(tmp) / "repo"; real.mkdir()
+    link = pathlib.Path(tmp) / "link"; link.symlink_to(real)
+    assert runner.same_path(str(real) + "/", real), "a trailing slash broke same_path"
+    assert runner.same_path(link, real), "a symlinked checkout broke same_path"
+    assert not runner.same_path(pathlib.Path(tmp) / "other", real), "same_path matched another path"
+declared = set(runner.SESSION_ENV_ALLOW) | set(runner.SESSION_ENV_FIXED) | {"CLAUDE_CONFIG_DIR"}
+assert set(env) <= declared, sorted(set(env) - declared)
+for name in trigger:
+    assert name not in runner.SESSION_ENV_ALLOW, f"{name} is on the allowlist"
+
+# The executor pass-through exists for this suite's fake, and only for a
+# substituted executor. Named for a real `claude`, it passes nothing.
+runner = load(BEHAVIOURAL_EVAL_EXECUTOR_ENV="SELF_ORG_EVAL_CANARY")
+assert "SELF_ORG_EVAL_CANARY" not in runner.session_env(pathlib.Path("/c")), \
+    "BEHAVIOURAL_EVAL_EXECUTOR_ENV reached a real claude session"
+runner = load(BEHAVIOURAL_EVAL_CLAUDE_BIN="/fake",
+              BEHAVIOURAL_EVAL_EXECUTOR_ENV="SELF_ORG_EVAL_CANARY")
+assert runner.session_env(pathlib.Path("/c")).get("SELF_ORG_EVAL_CANARY") == "1", \
+    "a name on BEHAVIOURAL_EVAL_EXECUTOR_ENV did not reach a substituted executor"
+PY
+pass
+
+#      The same property end to end: with the trigger in the parent and the
+#      fake ready to sync, both legs run clean, because the trigger never
+#      reaches the executor.
+export FAKE_ORG_SYNC=1 CLAUDE_CODE_REMOTE=true CLAUDE_CODE_SYNC_PLUGINS=1
+for leg in with_skill without_skill; do
+  E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-orgenv-$leg" "$leg")"
+  [ -z "$E" ] || fail "the #550 trigger in the parent environment reached the $leg session: $E"
+done
+#      Mutant: put the inherit-minus-two-keys environment back. The trigger
+#      reaches the fake, the org copy syncs, and the source check below names it.
+MUT="$(make_mutant denylist '    env = {k: os.environ[k] for k in allowed if k in os.environ}' \
+  '    env = {k: v for k, v in os.environ.items()
+           if k not in ("CLAUDECODE", "CLAUDE_CODE_SIMPLE")}')" \
+  || fail "the denylist mutant was not built, so the allowlist is untested"
+E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-orgenv-mut" without_skill)"
+case "$E" in
+  *"plugins/synced"*) : ;;
+  *) fail "with the denylist restored the trigger did not reach the control leg (error was: '$E'), so this case proves nothing about the allowlist" ;;
+esac
+unset FAKE_ORG_SYNC CLAUDE_CODE_REMOTE CLAUDE_CODE_SYNC_PLUGINS
+pass
+
+#      (2) An org copy in with_skill is not "the plugin loaded". The fake also
+#      registers the checkout through --plugin-dir, so both copies are present,
+#      and the namespace check alone would call the leg healthy.
+export FAKE_ORG_SYNC_FORCED=1
+E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-org-with" with_skill)"
+case "$E" in
+  *"plugins/synced/fake-org/${PLUGIN_NS}"*"--plugin-dir"*) : ;;
+  *) fail "a with_skill leg carrying an org-synced copy was accepted, or the error did not name its source (error was: '$E')" ;;
+esac
+#      (3) The control names the source, not only the leak.
+E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-org-without" without_skill)"
+case "$E" in
+  *"leaked into without_skill"*"plugins/synced/fake-org/${PLUGIN_NS}"*) : ;;
+  *) fail "the control leg's org-synced copy was not named by its path (error was: '$E')" ;;
+esac
+#      Mutant: back to the namespace match. (2) passes clean, and (3) reports a
+#      leak with no source.
+MUT="$(make_mutant prefixonly '    problem = plugin_source_error(init, config)' '    problem = None')" \
+  || fail "the prefix-only mutant was not built, so the source check is untested"
+E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-org-with-mut" with_skill)"
+[ -z "$E" ] || fail "the org copy in with_skill was caught by something other than the source check: $E"
+E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-org-without-mut" without_skill)"
+case "$E" in
+  *"plugins/synced"*) fail "the control's org copy was named by something other than the source check: $E" ;;
+  *"leaked into without_skill"*) : ;;
+  *) fail "with the source check removed the control leak was not caught at all (error was: '$E')" ;;
+esac
+unset FAKE_ORG_SYNC_FORCED
+pass
+
+#      (4) No source information at all fails closed, in both legs, rather than
+#      falling back to the namespace match.
+export FAKE_NO_PLUGINS_FIELD=1
+for leg in with_skill without_skill; do
+  E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-noplugins-$leg" "$leg")"
+  case "$E" in
+    *"could not be verified"*) : ;;
+    *) fail "a $leg init with no plugins field was accepted (error was: '$E')" ;;
+  esac
+done
+E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-noplugins-mut" with_skill)"
+[ -z "$E" ] || fail "an init with no plugins field was caught by something other than the source check: $E"
+unset FAKE_NO_PLUGINS_FIELD
+#      The same in with_skill when the list exists but attributes the
+#      registered commands to no copy at all.
+export FAKE_PLUGIN_NOT_LOADED=1 FAKE_PLUGIN_LEAK=1
+E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-unattributed" with_skill)"
+case "$E" in
+  *"could not be verified"*) : ;;
+  *) fail "with_skill commands from an unattributed copy were accepted (error was: '$E')" ;;
+esac
+E="$(exec_error "$MUT" "$TMP/plan-both-legs.json" "$TMP/out-unattributed-mut" with_skill)"
+[ -z "$E" ] || fail "unattributed with_skill commands were caught by something other than the source check: $E"
+unset FAKE_PLUGIN_NOT_LOADED FAKE_PLUGIN_LEAK
 pass
 
 # ---------------------------------------------------------------------------
@@ -1517,6 +1733,131 @@ V="$(validate "$RUNNER" --no-session-probe)"
 [ "$(validate_rc "$RUNNER" --no-session-probe)" = "0" ] \
   || fail "--no-session-probe did not skip the failing probe"
 unset FAKE_NO_SKILL_TOOL
+pass
+
+# 11d. The preflight records WHERE each leg's plugin came from, so a nightly run
+#      on a fresh runner states the #550 answer rather than assuming it.
+V="$(validate "$RUNNER")"
+echo "$V" | grep -q "ok   session shape \[with_skill\]:.*${PLUGIN_NS} source: .*${PLUGIN_NS}@inline" \
+  || { echo "$V"; fail "the preflight did not name with_skill's plugin source"; }
+echo "$V" | grep -q "ok   session shape \[without_skill\]:.*${PLUGIN_NS} source: none" \
+  || { echo "$V"; fail "the preflight did not say the control loaded no copy"; }
+pass
+
+# 11e. A sync can write into the sandbox without registering this plugin, and
+#      then the session shape looks clean. The preflight also reads the sandbox
+#      config dir after the probe: synced plugins or skills there mean the
+#      session signed in as somebody and pulled their config, whatever it loaded.
+export FAKE_SYNC_FILES_ONLY=1
+V="$(validate "$RUNNER")"
+echo "$V" | grep -q "FAIL session shape \[without_skill\]:.*plugins/synced" \
+  || { echo "$V"; fail "the preflight passed a sandbox that an org sync had written into"; }
+MUT="$(make_mutant sandboxsync '    synced = sandbox_sync_error(config_dir)' '    synced = None')" \
+  || fail "the sandbox-sync mutant was not built, so the sandbox check is untested"
+V="$(validate "$MUT")"
+echo "$V" | grep -q "ok   session shape \[without_skill\]" \
+  || { echo "$V"; fail "the sandbox sync was caught by something other than the sandbox check"; }
+unset FAKE_SYNC_FILES_ONLY
+pass
+
+# 11f. Each rule of the sandbox check, one at a time. § 11e drives only the
+#      plugins/synced rule end to end; the skills/synced rule and the
+#      remote-settings.json rule are claimed too, so each gets a case of its own
+#      and a mutant that removes it. The CLI writes remote-settings.json holding
+#      {} with no identity at all (measured, CLI 2.1.334), so {} and an empty
+#      file must pass; anything else in it, unreadable text included, fails.
+sandbox_cases() {  # $1 = runner; prints the name of each case that went wrong
+  python3 - "$1" "$TMP/sandbox-cases" <<'PY'
+import importlib.util, pathlib, shutil, sys
+spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
+runner = importlib.util.module_from_spec(spec); spec.loader.exec_module(runner)
+root = pathlib.Path(sys.argv[2])
+shutil.rmtree(root, ignore_errors=True)
+
+def sandbox(name, files=(), dirs=()):
+    d = root / name
+    d.mkdir(parents=True)
+    for sub in dirs:
+        (d / sub).mkdir(parents=True)
+    for rel, text in files:
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / rel).write_text(text)
+    return d
+
+# (case, config dir, the path the error must name, or None for a clean sandbox)
+cases = [
+    ("empty-sandbox", sandbox("empty-sandbox"), None),
+    ("empty-synced-dirs",
+     sandbox("empty-synced-dirs", dirs=("plugins/synced", "skills/synced")), None),
+    ("plugins-synced",
+     sandbox("plugins-synced", files=(("plugins/synced/x/plugin.json", "{}"),)),
+     "plugins/synced"),
+    ("skills-synced",
+     sandbox("skills-synced", files=(("skills/synced/x/SKILL.md", "x"),)),
+     "skills/synced"),
+    ("remote-settings-empty-object",
+     sandbox("remote-settings-empty-object", files=(("remote-settings.json", "{}"),)),
+     None),
+    ("remote-settings-empty-file",
+     sandbox("remote-settings-empty-file", files=(("remote-settings.json", ""),)),
+     None),
+    ("remote-settings-non-empty",
+     sandbox("remote-settings-non-empty",
+             files=(("remote-settings.json", '{"permissions": {}}'),)),
+     "remote-settings.json"),
+    ("remote-settings-unparseable",
+     sandbox("remote-settings-unparseable",
+             files=(("remote-settings.json", "not json"),)),
+     "remote-settings.json"),
+]
+# Bytes that are not UTF-8 must be named like any other unreadable file, not
+# raise out of the probe's finally block.
+bad = sandbox("remote-settings-not-utf8")
+(bad / "remote-settings.json").write_bytes(b'{"a":"\xff"}')
+cases.append(("remote-settings-not-utf8", bad, "remote-settings.json"))
+for name, config_dir, names in cases:
+    try:
+        err = runner.sandbox_sync_error(config_dir)
+    except Exception as exc:  # a raise is a wrong answer for this case, not a clean one
+        print(f"{name}: raised {type(exc).__name__}: {exc}")
+        continue
+    if names is None:
+        if err is not None:
+            print(f"{name}: a clean sandbox was failed: {err}")
+    elif err is None or str(config_dir / names) not in err:
+        print(f"{name}: expected an error naming {names}, got {err!r}")
+PY
+}
+# A crash in the helper must not read as a clean sandbox: check its exit status.
+S="$(sandbox_cases "$RUNNER")" || fail "the sandbox-case helper crashed, so the sandbox check is untested"
+[ -z "$S" ] || { echo "$S"; fail "the sandbox check got a case wrong"; }
+# Each mutant removes one rule, and the case for that rule must be what notices.
+MUT="$(make_mutant sandboxskills '("plugins/synced", "skills/synced")' '("plugins/synced",)')" \
+  || fail "the skills/synced mutant was not built, so that rule is untested"
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^skills-synced:" \
+  || fail "dropping the skills/synced rule went unnoticed"
+MUT="$(make_mutant sandboxsettings \
+  'if settings.is_file() and json.loads(settings.read_text() or "{}"):' 'if False:')" \
+  || fail "the remote-settings mutant was not built, so that rule is untested"
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-non-empty:" \
+  || fail "dropping the remote-settings.json rule went unnoticed"
+MUT="$(make_mutant sandboxunparseable \
+  '    except (OSError, ValueError):  # ValueError covers bad JSON and non-UTF-8 bytes
+        found.append(str(settings))' \
+  '    except (OSError, ValueError):  # ValueError covers bad JSON and non-UTF-8 bytes
+        pass')" \
+  || fail "the unparseable-settings mutant was not built, so failing closed is untested"
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-unparseable:" \
+  || fail "an unparseable remote-settings.json no longer fails closed, and nothing noticed"
+MUT="$(make_mutant sandboxutf8 '    except (OSError, ValueError):' '    except (OSError, json.JSONDecodeError):')" \
+  || fail "the non-UTF-8 mutant was not built, so that rule is untested"
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-not-utf8:" \
+  || fail "a non-UTF-8 remote-settings.json crashed the sandbox check unnoticed"
+MUT="$(make_mutant sandboxemptyobj \
+  'json.loads(settings.read_text() or "{}")' 'settings.read_text().strip()')" \
+  || fail "the empty-object mutant was not built, so the {} exemption is untested"
+S="$(sandbox_cases "$MUT")"; echo "$S" | grep -q "^remote-settings-empty-object:" \
+  || fail "failing the {} the CLI always writes went unnoticed"
 pass
 
 # ---------------------------------------------------------------------------

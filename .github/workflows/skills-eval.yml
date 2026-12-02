@@ -191,12 +191,30 @@ jobs:
         #
         # It runs here rather than in `offline` for one reason only: this is
         # where the `claude` binary exists. It needs no API key of its own.
+        #
+        # It also records WHERE each leg's plugin came from (#550). In a Claude
+        # Code cloud session an inherited remote identity synced an org copy of
+        # self-org into both legs; the runner now withholds that identity and
+        # fails a leg whose copy is not the --plugin-dir checkout. Whether this
+        # runner ever saw such a copy was assumed, not measured, so every run
+        # writes the verified source of each leg to the step summary. A failed
+        # probe writes it too, before the step fails: that is the run whose
+        # source most needs recording, and `set -e` would otherwise end the
+        # step before the summary is written.
         run: |
           set -euo pipefail
           args=()
           for f in evals/cases/*/evals.json; do args+=(--case "$f"); done
+          rc=0
           python3 scripts/run-behavioural-eval.py --out "$RUNNER_TEMP/shape" \
-            --validate-only "${args[@]}"
+            --validate-only "${args[@]}" | tee "$RUNNER_TEMP/shape.log" || rc=$?
+          {
+            echo "### Session shape: plugin source per leg"
+            echo '```'
+            grep "session shape" "$RUNNER_TEMP/shape.log" || echo "(no session-shape lines)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
 
       - name: Fetch skill-creator's aggregator
         if: steps.key.outputs.present == 'true'
