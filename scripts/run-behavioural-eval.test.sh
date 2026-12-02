@@ -1547,6 +1547,35 @@ for key in (*trigger, "SELF_ORG_EVAL_CANARY"):
     assert key not in env, f"{key} reached the session"
 assert env["CLAUDE_CONFIG_DIR"] == "/sandbox/cfg", env.get("CLAUDE_CONFIG_DIR")
 assert env.get("PATH") == os.environ["PATH"], "PATH did not reach the session"
+
+# What the session needs must still get through: the graded tier's credential,
+# the host's proxy and CA settings, and the sandbox flag a root host needs for
+# bypassPermissions. A name dropped from the allowlist would otherwise fail only
+# at the nightly's auth step.
+needed = {"ANTHROPIC_API_KEY": "sk-test", "IS_SANDBOX": "1",
+          "HTTPS_PROXY": "http://proxy.invalid:3128",
+          "NODE_EXTRA_CA_CERTS": "/etc/ssl/extra.pem",
+          "SSL_CERT_FILE": "/etc/ssl/cert.pem"}
+os.environ.update(needed)
+os.environ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "0"
+env = runner.session_env(pathlib.Path("/sandbox/cfg"))
+for key, value in needed.items():
+    assert env.get(key) == value, f"{key} did not reach the session"
+assert env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") == "1", \
+    "SESSION_ENV_FIXED was not applied over the parent's value"
+for key in needed:
+    del os.environ[key]
+del os.environ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"]
+
+# The plugin-source check compares resolved paths: a checkout reached through a
+# symlink or written with a trailing slash is the same checkout.
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    real = pathlib.Path(tmp) / "repo"; real.mkdir()
+    link = pathlib.Path(tmp) / "link"; link.symlink_to(real)
+    assert runner.same_path(str(real) + "/", real), "a trailing slash broke same_path"
+    assert runner.same_path(link, real), "a symlinked checkout broke same_path"
+    assert not runner.same_path(pathlib.Path(tmp) / "other", real), "same_path matched another path"
 declared = set(runner.SESSION_ENV_ALLOW) | set(runner.SESSION_ENV_FIXED) | {"CLAUDE_CONFIG_DIR"}
 assert set(env) <= declared, sorted(set(env) - declared)
 for name in trigger:
@@ -1790,7 +1819,8 @@ for name, config_dir, names in cases:
         print(f"{name}: expected an error naming {names}, got {err!r}")
 PY
 }
-S="$(sandbox_cases "$RUNNER")"
+# A crash in the helper must not read as a clean sandbox: check its exit status.
+S="$(sandbox_cases "$RUNNER")" || fail "the sandbox-case helper crashed, so the sandbox check is untested"
 [ -z "$S" ] || { echo "$S"; fail "the sandbox check got a case wrong"; }
 # Each mutant removes one rule, and the case for that rule must be what notices.
 MUT="$(make_mutant sandboxskills '("plugins/synced", "skills/synced")' '("plugins/synced",)')" \
