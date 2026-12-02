@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.14.1...v1.15.0) (2026-12-02)
+
+
+### Features
+
+* **secretary:** stalled-sweep packet lists ready-to-close projects ([#570](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/570)) ([02a5caa](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/02a5caae87551ac7b1249ead48510e6d7e08b727)), closes [#562](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/562)
+
 ## [1.14.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.14.0...v1.14.1) (2026-12-02)
 
 
