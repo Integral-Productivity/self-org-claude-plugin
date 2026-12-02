@@ -1731,6 +1731,92 @@ echo "$V" | grep -q "ok   session shape \[without_skill\]" \
 unset FAKE_SYNC_FILES_ONLY
 pass
 
+# 11f. Each rule of the sandbox check, one at a time. § 11e drives only the
+#      plugins/synced rule end to end; the skills/synced rule and the
+#      remote-settings.json rule are claimed too, so each gets a case of its own
+#      and a mutant that removes it. The CLI writes remote-settings.json holding
+#      {} with no identity at all (measured, CLI 2.1.334), so {} and an empty
+#      file must pass; anything else in it, unreadable text included, fails.
+sandbox_cases() {  # $1 = runner; prints the name of each case that went wrong
+  python3 - "$1" "$TMP/sandbox-cases" <<'PY'
+import importlib.util, pathlib, shutil, sys
+spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
+runner = importlib.util.module_from_spec(spec); spec.loader.exec_module(runner)
+root = pathlib.Path(sys.argv[2])
+shutil.rmtree(root, ignore_errors=True)
+
+def sandbox(name, files=(), dirs=()):
+    d = root / name
+    d.mkdir(parents=True)
+    for sub in dirs:
+        (d / sub).mkdir(parents=True)
+    for rel, text in files:
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / rel).write_text(text)
+    return d
+
+# (case, config dir, the path the error must name, or None for a clean sandbox)
+cases = [
+    ("empty-sandbox", sandbox("empty-sandbox"), None),
+    ("empty-synced-dirs",
+     sandbox("empty-synced-dirs", dirs=("plugins/synced", "skills/synced")), None),
+    ("plugins-synced",
+     sandbox("plugins-synced", files=(("plugins/synced/x/plugin.json", "{}"),)),
+     "plugins/synced"),
+    ("skills-synced",
+     sandbox("skills-synced", files=(("skills/synced/x/SKILL.md", "x"),)),
+     "skills/synced"),
+    ("remote-settings-empty-object",
+     sandbox("remote-settings-empty-object", files=(("remote-settings.json", "{}"),)),
+     None),
+    ("remote-settings-empty-file",
+     sandbox("remote-settings-empty-file", files=(("remote-settings.json", ""),)),
+     None),
+    ("remote-settings-non-empty",
+     sandbox("remote-settings-non-empty",
+             files=(("remote-settings.json", '{"permissions": {}}'),)),
+     "remote-settings.json"),
+    ("remote-settings-unparseable",
+     sandbox("remote-settings-unparseable",
+             files=(("remote-settings.json", "not json"),)),
+     "remote-settings.json"),
+]
+for name, config_dir, names in cases:
+    err = runner.sandbox_sync_error(config_dir)
+    if names is None:
+        if err is not None:
+            print(f"{name}: a clean sandbox was failed: {err}")
+    elif err is None or str(config_dir / names) not in err:
+        print(f"{name}: expected an error naming {names}, got {err!r}")
+PY
+}
+S="$(sandbox_cases "$RUNNER")"
+[ -z "$S" ] || { echo "$S"; fail "the sandbox check got a case wrong"; }
+# Each mutant removes one rule, and the case for that rule must be what notices.
+MUT="$(make_mutant sandboxskills '("plugins/synced", "skills/synced")' '("plugins/synced",)')" \
+  || fail "the skills/synced mutant was not built, so that rule is untested"
+echo "$(sandbox_cases "$MUT")" | grep -q "^skills-synced:" \
+  || fail "dropping the skills/synced rule went unnoticed"
+MUT="$(make_mutant sandboxsettings \
+  'if settings.is_file() and json.loads(settings.read_text() or "{}"):' 'if False:')" \
+  || fail "the remote-settings mutant was not built, so that rule is untested"
+echo "$(sandbox_cases "$MUT")" | grep -q "^remote-settings-non-empty:" \
+  || fail "dropping the remote-settings.json rule went unnoticed"
+MUT="$(make_mutant sandboxunparseable \
+  '    except (OSError, json.JSONDecodeError):
+        found.append(str(settings))' \
+  '    except (OSError, json.JSONDecodeError):
+        pass')" \
+  || fail "the unparseable-settings mutant was not built, so failing closed is untested"
+echo "$(sandbox_cases "$MUT")" | grep -q "^remote-settings-unparseable:" \
+  || fail "an unparseable remote-settings.json no longer fails closed, and nothing noticed"
+MUT="$(make_mutant sandboxemptyobj \
+  'json.loads(settings.read_text() or "{}")' 'settings.read_text().strip()')" \
+  || fail "the empty-object mutant was not built, so the {} exemption is untested"
+echo "$(sandbox_cases "$MUT")" | grep -q "^remote-settings-empty-object:" \
+  || fail "failing the {} the CLI always writes went unnoticed"
+pass
+
 # ---------------------------------------------------------------------------
 # 12. THE TWO ARMS MUST HAVE RUN ON THE SAME EXECUTOR MODEL.
 # ---------------------------------------------------------------------------
