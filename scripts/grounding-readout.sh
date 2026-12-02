@@ -380,10 +380,6 @@ UNBOUND_RE = re.compile(r"operating \*\*unbound\*\*:([^\n]*)", re.I)
 VERSION_RE = re.compile(
     r"(?:self-org plugin|holacracy-claude-plugin) v(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?|unknown)")
 
-# Which copy of the plugin ran (#152): the hook writes a channel class after
-# the version, e.g. "self-org plugin v1.16.0 (desktop-app)". Desktop-app
-# sessions load the app's own copy, which lags the install; CLI and cloud load
-# the cache. Stamps written before #152 carry no class and are counted apart.
 CHANNEL_RE = re.compile(
     r"self-org plugin v\S+? \((cache|desktop-app|checkout|other|unknown)\)")
 
@@ -501,7 +497,7 @@ def scan(path):
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
-        return fired, announce, remit, chapter, version, conditional, unbound
+        return fired, announce, remit, chapter, version, channel, conditional, unbound
     with fh:
         for line in fh:
             if not line.strip():
@@ -730,7 +726,6 @@ def versions_line(t):
 
 
 def channels_line(t):
-    """One-line human summary of which plugin copies actually ran (#152)."""
     parts = ["%s (%d)" % (c, n) for c, n in sorted(t["channels"].items())]
     if t["no_channel"]:
         parts.append("no channel stamp (%d)" % t["no_channel"])

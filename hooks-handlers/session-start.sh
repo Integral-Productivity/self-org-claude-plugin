@@ -68,13 +68,6 @@ if [[ -r "$PLUGIN_ROOT/version.txt" ]]; then
   [[ -n "$PLUGIN_VERSION" ]] || PLUGIN_VERSION="unknown"
 fi
 
-# Which copy of the plugin ran, as a class, never a raw path (#152). Desktop-app
-# sessions load the app's own rpm copy, which lags each install; CLI and cloud
-# sessions load the plugin cache. A worktree is not the discriminator: the
-# launch surface is. The class goes in the stamp next to the version, so a
-# transcript says both which version ran and which copy it came from. A raw
-# path would put a home directory into every transcript, so only the class is
-# written. The desktop-app test comes first: its copy can sit under a cache dir.
 case "$PLUGIN_ROOT" in
   "")                                         PLUGIN_CHANNEL="unknown" ;;
   */local-agent-mode-sessions/*/rpm/plugin_*) PLUGIN_CHANNEL="desktop-app" ;;

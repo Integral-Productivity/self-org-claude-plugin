@@ -507,6 +507,27 @@ echo "$out" | grep -q 'plugin channels seen:' || fail "expected a channels line 
 echo "$out" | grep -q 'desktop-app (1)' || fail "expected desktop-app (1) in the channels line; got: $out"
 echo "$out" | grep -q 'no channel stamp (2)' || fail "expected the no-channel count in the channels line; got: $out"
 
+# 10i. The real hook's stamp must parse. 10h checks the reader against
+#      hand-written stamps and the hook suite checks the writer against literal
+#      text; neither alone fails if the two formats drift apart.
+REAL_HOOK="$HERE/../hooks-handlers/session-start.sh"
+RH="$TMP/realhook"; RROOT="$RH/home/.claude/plugins/cache/labs/self-org/7.7.7"
+mkdir -p "$RROOT" "$RH/projects" && echo "7.7.7" > "$RROOT/version.txt"
+for kind in directive quiet; do
+  if [ "$kind" = quiet ]; then toggle=off; else toggle=on; fi
+  echo '{}' | CLAUDE_PLUGIN_ROOT="$RROOT" HOLACRACY_GROUNDING_DIRECTIVE="$toggle" bash "$REAL_HOOK" \
+    | python3 -c 'import json,sys; print(json.dumps({"type":"attachment","stdout":sys.stdin.read()}))' \
+    > "$RH/projects/$kind.jsonl"
+done
+js="$(CLAUDE_PROJECTS_DIR="$RH/projects" bash "$SCRIPT" --hook "$REAL_HOOK" --json)"
+echo "$js" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+assert d["plugin_channels_seen"]=={"cache":2}, d["plugin_channels_seen"]
+assert d["sessions_without_plugin_channel"]==0, d
+assert d["plugin_versions_seen"]=={"7.7.7":2}, d["plugin_versions_seen"]
+' || fail "the real hook's channel stamp must parse in the readout: $js"
+
 # 11. A transcript whose FIRST record carries no timestamp must still be dated
 #     from a later record, not dropped. Claude Code transcripts routinely open
 #     with a summary/meta record that has none.
