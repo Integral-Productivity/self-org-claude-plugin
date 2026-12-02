@@ -61,6 +61,14 @@ status in one call, and a status outside the live enum is rejected. Verified
 against GlassFrog Extended on 2026-10-08: unfiltered calls returned mixed statuses
 on all three tools (completed was observed on projects only; no completed action
 was on hand).
+
+ACTIONS INLINE ON list_role_projects, AS LIVE
+---------------------------------------------
+`include: ["actions"]` on `list_role_projects` embeds each project's actions as an
+`actions` list, the way the live tool does; without it no row carries `actions`
+(#559). `list_my_projects` takes no `include` on the live server, so the stub
+does not accept one there. `"sub_projects"` is accepted, as live, but embeds
+nothing: no scenario has sub-projects yet.
 """
 
 import json
@@ -88,6 +96,7 @@ READ_TOOLS = {
     "glassfrog_get_tension": "Fetch one tension by id.",
     "glassfrog_get_project": "Fetch one project by id.",
     "glassfrog_list_role_projects": "Projects on a role. Omit status for every status. "
+                                    "include: [\"actions\"] embeds each project's actions. "
                                     "include_legacy_id adds legacy_id, web_url, role_projects_url.",
     "glassfrog_list_role_actions": "Actions on a role. Omit status for every status. "
                                    "include_legacy_id adds legacy_id, web_url.",
@@ -227,6 +236,10 @@ def handle_tool(name, args):
         found = [w for w in found if status is None or w["status"] == status]
         if not args.get("include_legacy_id"):
             found = [without_legacy(w) for w in found]
+        if name == "glassfrog_list_role_projects" and "actions" in (args.get("include") or []):
+            found = [dict(w, actions=[without_legacy(a) for a in FIXTURE.get("actions", [])
+                                      if a.get("parent_project_id") == w["id"]])
+                     for w in found]
         return page(found, args, "work")
 
     if name == "glassfrog_get_tension":
@@ -334,6 +347,9 @@ def tool_list():
         if name in WORK_LIST_TOOLS:
             props["status"] = {"type": "string", "enum": list(WORK_STATUSES)}
             props["include_legacy_id"] = {"type": "boolean"}
+        if name == "glassfrog_list_role_projects":
+            props["include"] = {"type": "array",
+                                "items": {"type": "string", "enum": ["sub_projects", "actions"]}}
         props.update({"per_page": {"type": "integer"}, "cursor": s})
         out.append(entry(name, desc, props, required))
     for name, desc in WRITE_TOOLS.items():

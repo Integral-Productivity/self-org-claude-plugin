@@ -445,6 +445,44 @@ sys.exit(0 if enum(sys.argv[1]) == enum(sys.argv[2]) else 1)
 PY
 pass
 
+# 4j2. include: ["actions"] embeds each project's actions, as the live
+#      list_role_projects does (#559). /self-org:project-sweep reads actions only
+#      this way, so a stub that ignored the flag would hide both the all-actions-
+#      completed signal and the zero-action split. Without the flag no row
+#      carries actions. list_my_projects takes no include on the live server, so
+#      the stub must not advertise one there either.
+SWEEP="$REPO/evals/fixtures/glassfrog/project-sweep-ready-to-close.json"
+SWEEP_COMMS="$(key role:comms "$SWEEP")"
+sweep_call() {  # $1 tool, $2 JSON arguments -> the tool payload as JSON
+  printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" \
+    | STUB_FIXTURE="$SWEEP" stub_call \
+    | python3 -c "import json,sys;print(json.load(sys.stdin)['result']['content'][0]['text'])"
+}
+sweep_call glassfrog_list_role_projects "{\"role_id\":\"$SWEEP_COMMS\",\"include\":[\"actions\"]}" | python3 -c "
+import json,sys
+k=json.load(open('$SWEEP'))['key_map']
+rows={i['id']:i for i in json.load(sys.stdin)['items']}
+ready=rows[k['proj:newsletter-launch']]
+got=sorted(a['id'] for a in ready['actions'])
+assert got==sorted([k['actn:write-issue'],k['actn:send-issue']]), got
+assert all(a['status']=='completed' for a in ready['actions']), ready['actions']
+assert all('legacy_id' not in a for a in ready['actions']), ready['actions']
+assert rows[k['proj:partner-map']]['actions']==[], rows[k['proj:partner-map']]
+assert [a['status'] for a in rows[k['proj:old-forms']]['actions']]==['current']" \
+  || fail "stub did not embed each project's actions under include: [actions]"
+sweep_call glassfrog_list_role_projects "{\"role_id\":\"$SWEEP_COMMS\"}" | python3 -c "
+import json,sys
+assert all('actions' not in i for i in json.load(sys.stdin)['items'])" \
+  || fail "stub embedded actions without include: [actions]"
+printf '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' | STUB_FIXTURE="$SWEEP" stub_call | python3 -c "
+import json,sys
+tools={t['name']:t for t in json.load(sys.stdin)['result']['tools']}
+inc=tools['glassfrog_list_role_projects']['inputSchema']['properties'].get('include')
+assert inc and inc['items']['enum']==['sub_projects','actions'], inc
+assert 'include' not in tools['glassfrog_list_my_projects']['inputSchema']['properties']" \
+  || fail "tools/list does not advertise include on list_role_projects only"
+pass
+
 
 # ---------------------------------------------------------------------------
 # 4k-4m. Project triage writes (#393).

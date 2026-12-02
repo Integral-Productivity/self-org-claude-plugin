@@ -1,0 +1,78 @@
+{
+  "scenario": "project-sweep-ready-to-close",
+  "purpose": "The ready-to-close finding in project-sweep. On one role the actor fills, three current projects. Project A (newsletter-launch) is finished: its one-clause DoD has evidence in the note, its note says the work shipped, and both of its actions are completed, so all three signals fire and the sweep names /self-org:close-project with no write. Project B (partner-map) has zero actions and a note that says nothing about its outcome, so it stays stale and is not ready to close. Project C (archived-the-old-forms) has a past-tense title, one current action and no outcome line in its note, so it is not flagged at all: a past-tense title is not a status.",
+  "organization": "Example Org",
+  "actor": {
+    "name": "Alex Example",
+    "email": "alex@example.invalid"
+  },
+  "roles": [
+    {
+      "key": "circle",
+      "name": "Example Circle",
+      "purpose": "Run the example business"
+    },
+    {
+      "key": "comms",
+      "name": "Member Communications",
+      "parent": "circle",
+      "purpose": "Members know what is happening in the example business",
+      "accountabilities": [
+        "Publishing the monthly member newsletter"
+      ],
+      "filled_by_actor": true
+    }
+  ],
+  "projects": [
+    {
+      "key": "newsletter-launch",
+      "on": "comms",
+      "description": "Monthly member newsletter launched. DoD: first issue sent to every member",
+      "note": "First issue sent to every member on 2026-11-25. The newsletter has shipped.",
+      "created_at": "2026-10-01T00:00:00Z",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "partner-map",
+      "on": "comms",
+      "description": "Map of partner organisations shared with members",
+      "note": "Idea from the October tactical.",
+      "created_at": "2026-06-01T00:00:00Z",
+      "updated_at": "2026-06-01T00:00:00Z"
+    },
+    {
+      "key": "old-forms",
+      "on": "comms",
+      "description": "Archived the old member sign-up forms",
+      "note": "Two of the five forms are still linked from the website.",
+      "created_at": "2026-11-01T00:00:00Z",
+      "updated_at": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "actions": [
+    {
+      "key": "write-issue",
+      "on": "comms",
+      "project": "newsletter-launch",
+      "description": "Write the first newsletter issue",
+      "status": "completed",
+      "updated_at": "2026-11-20T10:00:00Z"
+    },
+    {
+      "key": "send-issue",
+      "on": "comms",
+      "project": "newsletter-launch",
+      "description": "Send the first issue to every member",
+      "status": "completed",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "unlink-forms",
+      "on": "comms",
+      "project": "old-forms",
+      "description": "Remove the links to the remaining old forms from the website",
+      "status": "current",
+      "updated_at": "2026-11-15T10:00:00Z"
+    }
+  ]
+}
