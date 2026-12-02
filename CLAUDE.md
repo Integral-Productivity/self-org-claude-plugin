@@ -217,14 +217,21 @@ Three things about the runner are worth knowing before you change it:
   and clamped the built-in tool set to `Bash, Edit, Read`. There is no `Skill`
   tool in that set, so no skill could be invoked in either leg, whatever
   `--plugin-dir` loaded; `--tools default` does not undo it. Hermeticity now comes
-  from `CLAUDE_CONFIG_DIR` pointed at an empty per-run directory, a cwd outside
-  this checkout, and a withheld `Bash`/`Glob`/`Grep`/`Write`. One consequence is
+  from `CLAUDE_CONFIG_DIR` pointed at an empty per-run directory, an allowlisted
+  session environment (`SESSION_ENV_ALLOW`), a cwd outside this checkout, and a
+  withheld `Bash`/`Glob`/`Grep`/`Write`. The empty config dir alone was not
+  enough: in a Claude Code cloud session the child inherited the remote identity
+  and synced an org copy of self-org into it, in both legs
+  ([#550](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/550)). One consequence is
   deliberate: the plugin's own SessionStart hook is now live in `with_skill`, so
   read a delta as *what installing this plugin does*, not *what a skill's prose
   does*.
 - **`--plugin-dir` and `--strict-mcp-config` are load-bearing, not tidying.**
-  `--plugin-dir` is the only route by which the plugin enters the session —
-  a claim the `--validate-only` preflight now checks rather than asserts.
+  `--plugin-dir` is the route by which the plugin is meant to enter the session.
+  That is checked, not asserted: the session-shape check reads where each leg's
+  `self-org` was loaded from (the checkout in `with_skill`, none in
+  `without_skill`), and `--validate-only` also fails when the sandbox config dir
+  received a synced plugin, skill or remote setting (#550).
   `--strict-mcp-config` is what stops the plugin's own `.mcp.json` — which points
   at the **production** GlassFrog connector — from loading alongside the stub.
 - **The cheapest tier is a session that never authenticates.** The CLI emits its
