@@ -1,9 +1,9 @@
 ---
 name: async-tactical
 description: >
-  Read-only async Tactical briefing for one Holacracy circle, built for runs where no one is present: scheduled tasks, cloud routines, or a person who wants the Tactical picture without holding the meeting. Use when asked to "run tactical async", "run the async tactical for <circle>", "prep tactical without a meeting", or when a scheduled prompt asks for a circle's Tactical review. Resolves the actor and circle from GlassFrog, reads the circle's roles, checklist items, metrics, unprocessed tensions, projects and actions, flags stale and blocked projects, and returns one briefing with a gap marker for every section it could not read. It never writes to GlassFrog and never stops to ask a question; every suggested write is named as a command for a person to run later. For live, in-meeting Secretary capture, the user types /self-org:tactical instead.
+  Read-only async Tactical briefing for one Holacracy circle, built for runs where no one is present: scheduled tasks, cloud routines, or a person who wants the Tactical picture without holding the meeting. Use when asked to "run tactical async", "run the async tactical for a named circle", "prep tactical without a meeting", or when a scheduled prompt asks for a circle's Tactical review. Resolves the actor and circle from GlassFrog, reads the circle's roles, checklist items, metrics, unprocessed tensions, projects and actions, flags stale and blocked projects, and returns one briefing with a gap marker for every section it could not read. It never writes to GlassFrog and never stops to ask a question; every suggested write is named as a command for a person to run later. For live, in-meeting Secretary capture, the user types /self-org:tactical instead.
 status: draft
-version: 0.2.0
+version: 0.2.1
 ---
 # Async Tactical briefing
 

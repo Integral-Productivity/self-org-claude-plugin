@@ -1,5 +1,5 @@
 ---
-description: Walk the actor's current GlassFrog projects and decide what each one needs next — retire the ones that fail a reality check (done, duplicate, superseded, owner role gone) and give every other project one saved route (needs-info, ready-for-agent, ready-for-human) that the next pass resumes from. With a leading `needs-info`, walk the needs-info queue instead and record each answer. Each pass that writes is recorded as a GlassFrog note on each triaged role. Readiness only; the deep quality audit belongs to /self-org:project-review.
+description: Walk the actor's current GlassFrog projects and decide what each needs next. It retires the ones that fail a reality check (done, duplicate, superseded, owner role gone) and gives every other project one saved route (needs-info, ready-for-agent, ready-for-human). With a leading `needs-info`, walk the needs-info queue and record each answer. Each pass that writes leaves a GlassFrog note on each triaged role. Readiness only; deep audits belong to /self-org:project-review.
 argument-hint: "[needs-info] [circle name, optional]"
 ---
 
