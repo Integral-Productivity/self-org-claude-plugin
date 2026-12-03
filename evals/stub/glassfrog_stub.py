@@ -77,8 +77,8 @@ GlassFrog Extended. Counts only here; the repo is public (ADR-0017).
 Extrapolated, not observed: `completed` from `list_my_projects`; any work-list
 call at the default `per_page`, or a result spanning more than one page. The
 live default `per_page` for these tools is not recorded; the stub's 50 is its
-own choice. "Every status" therefore holds across pages, not per call: a caller
-that reads only page one can miss records.
+own choice. By inference, "every status" would hold across pages, not per
+call: a caller that reads only page one could miss records.
 
 ACTIONS INLINE ON list_role_projects, AS LIVE
 ---------------------------------------------
