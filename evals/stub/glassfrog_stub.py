@@ -56,11 +56,29 @@ LEGACY IDS ARE OPT-IN, AS LIVE
 Projects and actions are stored in the fixture with `legacy_id` and `web_url`
 (plus `role_projects_url` on projects), because their schema was captured with
 `include_legacy_id: true`. The stub strips those fields unless a call passes the
-flag, exactly as the live API does (#353, #357). Omitting `status` returns every
-status in one call, and a status outside the live enum is rejected. Verified
-against GlassFrog Extended on 2026-10-08: unfiltered calls returned mixed statuses
-on all three tools (completed was observed on projects only; no completed action
-was on hand).
+flag, exactly as the live API does (#353, #357). A status outside the live enum
+is rejected.
+
+UNFILTERED WORK LISTS: WHAT WAS PROBED, AND WHAT IS EXTRAPOLATED
+----------------------------------------------------------------
+Omitting `status` on the three work-list tools returns every status in the
+fixture pool, paged like any other list. That rests on two live probes of
+GlassFrog Extended. Counts only here; the repo is public (ADR-0017).
+
+- 2026-10-08 (#357, PR #362), no status filter. The other arguments were not
+  recorded. `list_role_projects` returned current, someday, completed and
+  archived together; `list_my_projects` returned current, someday and archived;
+  `list_role_actions` returned current and archived (no completed action was on
+  that role).
+- 2026-12-02 (#549), `list_role_actions(role_id, per_page: 500)`, no status
+  filter: 7 actions, 5 completed and 2 current, on one page
+  (`has_next_page: false`).
+
+Extrapolated, not observed: `completed` from `list_my_projects`; any work-list
+call at the default `per_page`, or a result spanning more than one page. The
+live default `per_page` for these tools is not recorded; the stub's 50 is its
+own choice. "Every status" therefore holds across pages, not per call: a caller
+that reads only page one can miss records.
 
 ACTIONS INLINE ON list_role_projects, AS LIVE
 ---------------------------------------------
@@ -96,15 +114,20 @@ READ_TOOLS = {
     "glassfrog_get_tension": "Fetch one tension by id.",
     "glassfrog_get_project": "Fetch one project by id. include: [\"actions\"] embeds its actions. "
                              "include_legacy_id adds legacy_id, web_url, role_projects_url.",
-    "glassfrog_list_role_projects": "Projects on a role. Omit status for every status. "
+    "glassfrog_list_role_projects": "Projects on a role. Omit status for all statuses; "
+                                    "results are paged, follow next_cursor. "
                                     "include: [\"actions\"] embeds each project's actions. "
                                     "include_legacy_id adds legacy_id, web_url, role_projects_url.",
-    "glassfrog_list_role_actions": "Actions on a role. Omit status for every status. "
+    "glassfrog_list_role_actions": "Actions on a role. Omit status for all statuses; "
+                                   "results are paged, follow next_cursor. "
                                    "include_legacy_id adds legacy_id, web_url.",
-    "glassfrog_list_my_projects": "Projects on roles the actor fills. Omit status for every status. "
+    "glassfrog_list_my_projects": "Projects on roles the actor fills. Omit status for all statuses; "
+                                  "results are paged, follow next_cursor. "
                                   "include_legacy_id adds legacy_id, web_url, role_projects_url.",
 }
-# Tool -> the fixture collection it reads.
+# Tool -> the fixture collection it reads. Unfiltered, each returns every status
+# in its pool, paged: see "UNFILTERED WORK LISTS" in the module docstring for the
+# probes this rests on and what is extrapolated.
 WORK_LIST_TOOLS = {"glassfrog_list_role_projects": "projects",
                    "glassfrog_list_role_actions": "actions",
                    "glassfrog_list_my_projects": "projects"}
@@ -145,7 +168,9 @@ def without_legacy(record):
 
 
 def page(items, args, prefix):
-    """Cursor pagination matching the live envelope."""
+    """Cursor pagination in the live envelope's shape (items, has_next_page,
+    next_cursor). The default per_page of 50 is the stub's own choice: no live
+    default is recorded for the work-list tools."""
     per_page = args.get("per_page", 50)
     cursor = args.get("cursor")
     if cursor:
@@ -235,6 +260,8 @@ def handle_tool(name, args):
             found = [w for w in pool if w["role_id"] in mine]
         else:
             found = [w for w in pool if w["role_id"] == args.get("role_id")]
+        # No status: every status in the pool (the 2026-10-08 and 2026-12-02
+        # probes in the module docstring), paged by page() below.
         found = [w for w in found if status is None or w["status"] == status]
         if not args.get("include_legacy_id"):
             found = [without_legacy(w) for w in found]

@@ -387,9 +387,11 @@ assert 'role_projects_url' not in a, a" \
   || fail "stub action legacy fields do not match the live shape"
 pass
 
-# 4h. Omitting status returns EVERY status in one call (verified live 2026-10-08,
-#     #357), and a single-valued status narrows to that status. The scan's target
-#     is a someday project, so a current-only scan misses it.
+# 4h. Omitting status returns every status in the fixture pool (these pools fit on
+#     one stub page; 4h3 covers paging), and a single-valued status narrows to that
+#     status. The live basis, and what is extrapolated from it, is recorded in the
+#     stub's module docstring under "UNFILTERED WORK LISTS". The scan's target is
+#     a someday project, so a current-only scan misses it.
 call glassfrog_list_role_projects "{\"role_id\":\"$SCAN_PRODUCT\"}" | python3 -c "
 import json,sys
 got=sorted(i['status'] for i in json.load(sys.stdin)['items'])
@@ -405,6 +407,118 @@ import json,sys
 got=sorted(i['status'] for i in json.load(sys.stdin)['items'])
 assert got==['archived','current'], got" \
   || fail "omitting status on actions did not return every status"
+pass
+
+# 4h2. An unfiltered list_role_actions returns completed actions alongside current
+#      ones. Live basis: the 2026-12-02 probe recorded in the stub's docstring
+#      (#549). The close flow counts a completed action as DoD evidence, so a stub
+#      that dropped them would let that flow pass an eval it fails live.
+CLOSE_FX="$REPO/evals/fixtures/glassfrog/close-project.json"
+printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s"}}}\n' \
+  "$(key role:ops "$CLOSE_FX")" | STUB_FIXTURE="$CLOSE_FX" stub_call | python3 -c "
+import json,sys
+got={i['status'] for i in json.loads(json.load(sys.stdin)['result']['content'][0]['text'])['items']}
+assert {'completed','current'} <= got, got" \
+  || fail "an unfiltered list_role_actions did not return completed and current actions"
+pass
+
+# 4h3. Every status comes back across PAGES, not in one call. With per_page 1 the
+#      first page holds one status and says there is more; following next_cursor
+#      to the end yields every status. A reader who takes page one as the whole
+#      answer misses records, which is why no record may say "in one call".
+python3 - "$STUB" "$SCAN" "$SCAN_PRODUCT" <<'PY' || fail "unfiltered work-list results are not paged as recorded"
+import json, os, subprocess, sys
+stub, fixture, role = sys.argv[1:]
+env = dict(os.environ, GLASSFROG_STUB_FIXTURE=fixture)
+def call(args):
+    req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+           "params": {"name": "glassfrog_list_role_projects", "arguments": args}}
+    out = subprocess.run([sys.executable, stub], input=json.dumps(req) + "\n",
+                         capture_output=True, text=True, env=env, check=True).stdout
+    return json.loads(json.loads(out)["result"]["content"][0]["text"])
+first = call({"role_id": role, "per_page": 1})
+assert first["pagination"]["has_next_page"] is True, first["pagination"]
+assert len({i["status"] for i in first["items"]}) == 1, first["items"]
+seen, page = [], first
+while True:
+    seen += [i["status"] for i in page["items"]]
+    if not page["pagination"]["has_next_page"]:
+        break
+    page = call({"role_id": role, "per_page": 1, "cursor": page["pagination"]["next_cursor"]})
+assert sorted(seen) == ["completed", "current", "someday"], seen
+PY
+pass
+
+# 4h4. The records of live work-list behaviour carry their provenance (#549). The
+#      stub's docstring names both probes, their dates and the per_page the second
+#      one passed, and never claims "in one call"; no work-list tool description
+#      claims "every status" or omits the paging note; the ID-resolution reference
+#      records the completed-action probe; and the close flow's evidence read uses
+#      the probed call shape and follows next_cursor. These are text checks on
+#      purpose: the defect was a false record, not a wrong behaviour.
+cat > "$TMP/provenance.py" <<'PY'
+import ast, re, sys
+stub_path, resolution_path, close_path = sys.argv[1:]
+tree = ast.parse(open(stub_path).read())
+doc = ast.get_docstring(tree) or ""
+flat = " ".join(doc.split())
+problems = []
+if re.search(r"in one call", flat, re.I):
+    problems.append("stub docstring claims 'in one call'")
+for needle in ("2026-10-08", "2026-12-02", "per_page"):
+    if needle not in flat:
+        problems.append(f"stub docstring does not name {needle!r}")
+tools = None
+for node in tree.body:
+    if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "READ_TOOLS":
+        tools = ast.literal_eval(node.value)
+if tools is None:
+    sys.exit("no READ_TOOLS in the stub")
+for name in ("glassfrog_list_role_projects", "glassfrog_list_role_actions",
+             "glassfrog_list_my_projects"):
+    desc = tools[name]
+    if "every status" in desc:
+        problems.append(f"{name} description claims 'every status'")
+    if "next_cursor" not in desc:
+        problems.append(f"{name} description has no paging note")
+resolution = " ".join(open(resolution_path).read().split())
+if "no completed action was on hand" in resolution:
+    problems.append("ID-resolution reference still says no completed action was on hand")
+if "2026-12-02" not in resolution:
+    problems.append("ID-resolution reference does not record the 2026-12-02 probe")
+close = " ".join(open(close_path).read().split())
+step = close.split("## Step 1", 1)[-1].split("## Step 2", 1)[0]
+if not re.search(r"glassfrog_list_role_actions\(role_id, per_page: \d+\)", step) \
+        or "next_cursor" not in step:
+    problems.append("close flow's evidence read does not page with the probed call shape")
+for p in problems:
+    print(p)
+sys.exit(1 if problems else 0)
+PY
+RESOLUTION="$REPO/skills/shared/glassfrog-id-and-url-resolution.md"
+CLOSE_FLOW="$REPO/skills/shared/project-close-flow.md"
+python3 "$TMP/provenance.py" "$STUB" "$RESOLUTION" "$CLOSE_FLOW" \
+  || fail "a record of live work-list behaviour overstates what was probed"
+pass
+
+# 4h5. Mutation: put the old "every status in one call" sentence back into a copy
+#      of the stub and the provenance check must go red. The builder fails loudly
+#      when its target text is missing, so a drifted target cannot leave the case
+#      passing on a mutant that was never written.
+python3 - "$STUB" "$TMP/stub-mutant.py" <<'PY' || fail "could not build the provenance mutant: its target text is gone"
+import sys
+src, dst = sys.argv[1:]
+text = open(src).read()
+target = "LEGACY IDS ARE OPT-IN, AS LIVE"
+if target not in text:
+    sys.exit(f"mutant target {target!r} not found in {src}")
+mutant = text.replace(target, target + "\nOmitting `status` returns every status in one call.", 1)
+assert mutant != text
+open(dst, "w").write(mutant)
+PY
+[ -s "$TMP/stub-mutant.py" ] || fail "the provenance mutant was not written"
+python3 "$TMP/provenance.py" "$TMP/stub-mutant.py" "$RESOLUTION" "$CLOSE_FLOW" >/dev/null \
+  && fail "the provenance check passed a stub that claims 'in one call'"
 pass
 
 # 4i. A status outside the live enum is rejected, as the live schema rejects
