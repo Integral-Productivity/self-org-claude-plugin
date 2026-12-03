@@ -111,6 +111,12 @@ if os.environ.get("FAKE_CLAUDE_DIE"):
     sys.stderr.write("simulated executor failure\n")
     sys.exit(3)
 
+# A session that outlives the runner's --timeout: it emits nothing before the
+# runner kills it, so the turn launched and left no usage to read (#273).
+if os.environ.get("FAKE_SLEEP") and "--json-schema" not in argv:
+    import time
+    time.sleep(float(os.environ["FAKE_SLEEP"]))
+
 # Sessions, for scripted follow-up turns (#497). The real CLI keeps a session
 # in its store under CLAUDE_CONFIG_DIR and `--resume <id>` continues it; an id
 # the store does not hold is an error. The fake models that dependency rather
@@ -336,6 +342,10 @@ result = {"type": "result", "is_error": False, "session_id": SESSION_ID,
 # so a follow-up turn has nothing to send it to (#273).
 if os.environ.get("FAKE_NO_SESSION_ID"):
     del result["session_id"]
+# The first turn's result reports no usage; resumed turns report it as usual,
+# so a session can lose one turn's usage and still end measured (#273).
+if os.environ.get("FAKE_TURN0_NO_USAGE") and TURN == 0:
+    del result["usage"]
 print(json.dumps(result))
 PY
 chmod +x "$TMP/fake-claude.py"
@@ -361,7 +371,7 @@ FAKE_RESUME_FAIL FAKE_NO_SKILL_TOOL FAKE_PLUGIN_NOT_LOADED FAKE_PLUGIN_LEAK \
 FAKE_NO_INIT FAKE_CLAUDE_AUTH_FAIL FAKE_GRADER_DIE FAKE_READ_PATH \
 FAKE_EXOTIC_USAGE FAKE_MULTI_MODEL FAKE_USAGE_MISMATCH FAKE_AUX_MODEL_FIRST \
 FAKE_ORG_SYNC FAKE_ORG_SYNC_FORCED FAKE_SYNC_FILES_ONLY FAKE_NO_PLUGINS_FIELD \
-FAKE_NO_SESSION_ID"
+FAKE_NO_SESSION_ID FAKE_SLEEP FAKE_TURN0_NO_USAGE"
 
 # A logging variant used only by § 14 (the cache index). It records every
 # invocation's argv to $CACHE_INVOKE_LOG before delegating to the same fake
@@ -679,6 +689,14 @@ assert g['execution_error'], 'a run with zero tool calls was treated as valid'
 assert 'no tool calls' in g['execution_error'], g['execution_error']
 assert g['summary']['pass_rate']==0.0, g['summary']
 " || fail "a run that called no tools still scored its negative assertions green"
+# Its session ran to a result event with usage, so the spend is measured: the
+# verdict rejects the run, the cost record does not (#273).
+python3 -c "
+import json
+e=json.load(open('$TMP/out-nocalls/eval-case-0/with_skill/run-1/cost.json'))['passes']['executor']
+assert e['status'] == 'ok', e
+assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 360, e
+" || fail "a run rejected for making no tool calls did not record its measured usage as ok"
 pass
 
 # 4e. A missing fixture is an error, not a skipped eval.
@@ -1002,6 +1020,9 @@ FAKE_PLAN="$TMP/plan-clean.json" BEHAVIOURAL_EVAL_CLAUDE_BIN="$TMP/fake-claude" 
     --configs with_skill >/dev/null 2>&1
 COST_RUN="$TMP/out-cost/eval-case-judged-0/with_skill/run-1"
 [ -f "$COST_RUN/cost.json" ] || fail "no cost.json was written"
+# A clean run's executor pass is measured: ok, with its usage (#273).
+[ "$(cost_of "$COST_RUN" "c['passes']['executor']['status']")" = "ok" ] \
+  || fail "executor status is not ok on a run that completed cleanly"
 pass
 
 # Raw, not summed: the four executor fields survive as themselves. Asserting
@@ -1141,6 +1162,22 @@ pass
 exec_cost "$RUNNER" "$TMP/out-eauth" "$TMP/case/evals.json" FAKE_CLAUDE_AUTH_FAIL=1
 [ "$(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")" = "failed True True" ] \
   || fail "a result event with no usage was not recorded as failed: $(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")"
+pass
+
+# Launched, timed out: the session outlived --timeout and was killed before it
+# emitted anything. A process ran for the full timeout and its usage is lost,
+# so the cost is unknown (`failed`), never a structural zero.
+rm -rf "$TMP/out-etimeout"
+FAKE_SLEEP=5 FAKE_PLAN="$TMP/plan-clean.json" BEHAVIOURAL_EVAL_CLAUDE_BIN="$TMP/fake-claude" \
+  python3 "$RUNNER" --case "$TMP/case/evals.json" --out "$TMP/out-etimeout" \
+    --configs with_skill --no-grade --timeout 1 >/dev/null 2>&1
+python3 -c "
+import json
+g=json.load(open('$TMP/out-etimeout/eval-case-0/with_skill/run-1/grading.json'))
+assert 'timed out' in (g['execution_error'] or ''), g['execution_error']" \
+  || fail "the timeout lever did not time out, so the next assertion proves nothing"
+[ "$(exec_status "$TMP/out-etimeout/eval-case-0/with_skill/run-1")" = "failed True True" ] \
+  || fail "an executor that timed out was not recorded as failed: $(exec_status "$TMP/out-etimeout/eval-case-0/with_skill/run-1")"
 pass
 
 # Never launched: the session sandbox would land inside the checkout, so the
@@ -1635,6 +1672,14 @@ case "$E" in
   *"reached the plugin checkout on disk"*) : ;;
   *) fail "a control leg that read the checkout was accepted (error was: '$E')" ;;
 esac
+# The contaminated session still ran to a result event with usage: the verdict
+# rejects it, but its spend is measured, so the cost record is ok (#273).
+python3 -c "
+import json
+e=json.load(open('$TMP/out-reach/eval-case-0/without_skill/run-1/cost.json'))['passes']['executor']
+assert e['status'] == 'ok', e
+assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 360, e
+" || fail "a contaminated run did not record its measured usage as ok"
 # Reading it in with_skill is how a skill loads its own references/ — legitimate.
 E="$(exec_error "$RUNNER" "$TMP/plan-both-legs.json" "$TMP/out-reach-ok" with_skill)"
 [ -z "$E" ] || fail "with_skill was penalised for reading the plugin's own files: $E"
@@ -3064,6 +3109,23 @@ e=c['passes']['executor']
 assert e['status'] == 'ok', e
 assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 360, e
 " || fail "17g'': a follow-up that could not be sent did not leave the pass ok with turn 0's usage kept"
+pass
+
+# 17g'''. An unmeasured turn stays unmeasured (#273). Turn 0's result carries no
+#         usage; the two follow-up turns are measured. One launched turn's
+#         usage is lost, so the pass is `failed` however the later turns went,
+#         and the usage the later turns did report is kept.
+fu_run "$RUNNER" "$TMP/out-fu-t0" FAKE_TURN0_NO_USAGE=1
+[ "$(fu_field "$TMP/out-fu-t0" with_skill "g['execution_error']")" = "None" ] \
+  || fail "17g''': the turn-0-no-usage lever failed the run: $(fu_field "$TMP/out-fu-t0" with_skill "g['execution_error']")"
+[ "$(grep -c -- '--resume' "$TMP/fu-invoke.log")" = "4" ] \
+  || fail "17g''': the follow-up turns did not run, so the next assertion proves nothing"
+python3 -c "
+import json
+e=json.load(open('$TMP/out-fu-t0/eval-case-followup-0/with_skill/run-1/cost.json'))['passes']['executor']
+assert e['status'] == 'failed', e
+assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 720, e
+" || fail "17g''': a session whose first turn lost its usage was not left failed with the later turns' usage kept"
 pass
 
 # 17h. MUTATION: a runner that ignores the case's turns must fail 17a. Without
