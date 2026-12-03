@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.16.0...v1.17.0) (2026-12-03)
+
+
+### Features
+
+* **governance:** adopt devops-excellence standard ([#586](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/586)) ([a8415c5](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/a8415c5e8bd5610e3230e89d5f98822e84df91dc))
+
 ## [1.16.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.15.1...v1.16.0) (2026-12-03)
 
 
