@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.15.1...v1.16.0) (2026-12-03)
+
+
+### Features
+
+* **project-sweep:** handle empty projects with a card, a link and an interview ([#579](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/579)) ([5fa4cf0](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/5fa4cf06dd75c5cf0cb0b5331fa7fefbab1780dc))
+
 ## [1.15.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.15.0...v1.15.1) (2026-12-03)
 
 
