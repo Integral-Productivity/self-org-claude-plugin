@@ -372,3 +372,12 @@ One requirement has no executable acceptance example and is verified by inspecti
 - **The correction depends on the aggregator's output shape, which is external.** A pin bump can change field names or nesting under the plan's feet. Mitigated by U7 running the real aggregator per PR, so a bump that breaks the correction reddens the PR that bumps it rather than a nightly a week later.
 - **`usage` may be last-turn rather than cumulative.** The plan's own dependency list asserted it is cumulative for the executor pass; nothing verified that. If it is last-turn, today's figure is already an undercount and R14 fails on the first multi-turn run. AE10 is the check that surfaces this, and it should be treated as a finding to act on rather than a formality.
 - **The cost section is new surface on a script whose contract is never to crash.** T6's isolation is the mitigation, and U5's unexpected-shape scenarios are what test it.
+
+### Amendment, 2026-12-03 (#273)
+
+Four statements above described the executor pass's cost status in a way the shipped runner then encoded wrongly, and they are corrected here rather than rewritten:
+
+- AE7 names "an executor that died mid-run" as the example of unmeasured usage. That holds only when the process was launched and left no usage. An executor whose CLI never started (a failed stub probe, a sandbox refused, an `OSError` from `subprocess.run`) made no call and is `not_invoked`, a structural zero.
+- U2's Approach scoped `not_invoked` to grader situations, and its test scenarios named "an executor error" in the singular. The runner wrote the executor's status as `failed` for every executor error. Since #273, `execute()` returns the launch state as data, and the executor follows the same three states as the grader: `not_invoked` (no subprocess started), `ok` (usage captured, including a run the runner rejected after its session completed), `failed` (launched, with usage that cannot be read back). The runner's `COST STATES` comment is the one definition both passes cite.
+- U3 reads a `failed` pass as "cost-unknown-but-incurred". That stays true, with one refinement: a `failed` pass may carry the usage of an earlier, measured turn. That part is summed into the totals, and the pass is still counted as unknown cost for the turn it lost.
+- The grader's `OSError` path was recorded as `failed` (launched and billed). An `OSError` from `subprocess.run` means the process never started, so it is now `not_invoked`.

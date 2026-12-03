@@ -1042,8 +1042,9 @@ FAKE_VERSION_NONZERO=1 FAKE_PLAN="$TMP/plan-clean.json" \
 pass
 
 # The three grader states are distinguishable. This is the one that under-reports
-# spend if collapsed: `failed` means the subprocess launched and was BILLED --
-# a full-timeout generation thrown away -- while `not_invoked` cost nothing.
+# spend if collapsed: `failed` means the subprocess launched and its usage cannot
+# be recovered -- a full-timeout generation thrown away -- while `not_invoked`
+# cost nothing.
 [ "$(cost_of "$TMP/out-nover/eval-case-0/with_skill/run-1" "c['passes']['grader']['status']")" = "not_invoked" ] \
   || fail "--no-grade did not record the grader as not_invoked"
 rm -rf "$TMP/out-gdie"
@@ -1058,14 +1059,124 @@ gdie="$TMP/out-gdie/eval-case-judged-0/with_skill/run-1"
   || fail "a failed grader reported usage it could not have had"
 pass
 
-# An executor that errored still records whatever it billed, and says it failed.
-rm -rf "$TMP/out-edie"
-FAKE_CLAUDE_AUTH_FAIL=1 FAKE_PLAN="$TMP/plan-clean.json" \
-  BEHAVIOURAL_EVAL_CLAUDE_BIN="$TMP/fake-claude" \
-  python3 "$RUNNER" --case "$TMP/case/evals.json" --out "$TMP/out-edie" \
-    --configs with_skill --no-grade >/dev/null 2>&1
-[ "$(cost_of "$TMP/out-edie/eval-case-0/with_skill/run-1" "c['passes']['executor']['status']")" = "failed" ] \
-  || fail "an executor that errored was not recorded as failed"
+# The executor's cost status describes the cost record, not the run's verdict
+# (#273). Before, every executor error was `failed` -- launched, cost unknown --
+# including runs that never started a subprocess and runs whose usage was fully
+# captured before the runner rejected them. Each case below pins one state;
+# every one of them still carries an execution_error, so the verdict is unchanged.
+exec_cost() {  # $1 = runner, $2 = out dir, $3 = case file, rest = env assignments
+  local runner="$1" out="$2" casefile="$3"; shift 3
+  rm -rf "$out"
+  env FAKE_PLAN="$TMP/plan-clean.json" BEHAVIOURAL_EVAL_CLAUDE_BIN="$TMP/fake-claude" "$@" \
+    python3 "$runner" --case "$casefile" --out "$out" \
+      --configs with_skill --no-grade >/dev/null 2>&1
+}
+exec_status() {  # $1 = run dir; prints "<status> <usage is None> <error is set>"
+  python3 -c "
+import json,sys
+c = json.load(open(sys.argv[1] + '/cost.json'))
+g = json.load(open(sys.argv[1] + '/grading.json'))
+e = c['passes']['executor']
+print(e['status'], e['usage'] is None, bool(g['execution_error']))" "$1"
+}
+
+# Never launched: the binary does not exist, so subprocess.run raises OSError
+# before any process starts. No call, no cost: a structural zero.
+exec_cost "$RUNNER" "$TMP/out-enobin" "$TMP/case/evals.json" \
+  BEHAVIOURAL_EVAL_CLAUDE_BIN="$TMP/no-such-claude"
+[ "$(exec_status "$TMP/out-enobin/eval-case-0/with_skill/run-1")" = "not_invoked True True" ] \
+  || fail "an executor that never launched (OSError) was not recorded as not_invoked: $(exec_status "$TMP/out-enobin/eval-case-0/with_skill/run-1")"
+pass
+
+# Never launched: the stub probe fails, so the CLI is never started. The fixture
+# is unreadable JSON, which the stub dies on before answering the handshake.
+mkdir -p "$TMP/case-badfix"
+printf '{ not json' > "$TMP/case-badfix/fixture.json"
+cat > "$TMP/case-badfix/evals.json" <<EOF
+{ "evals": [ { "eval_id": 0, "eval_name": "badfix", "fixture": "$TMP/case-badfix/fixture.json",
+  "prompt": "p", "ground_truth": "g",
+  "assertions": [ { "text": "no write", "discriminating": true,
+    "check": { "kind": "no_write_of", "match": { "tool": "glassfrog_update_tension" } } } ] } ] }
+EOF
+exec_cost "$RUNNER" "$TMP/out-eprobe" "$TMP/case-badfix/evals.json"
+python3 -c "
+import json
+g=json.load(open('$TMP/out-eprobe/eval-case-badfix-0/with_skill/run-1/grading.json'))
+assert 'stub' in (g['execution_error'] or ''), g['execution_error']" \
+  || fail "the probe-failure lever did not fail the stub probe, so the next assertion proves nothing"
+[ "$(exec_status "$TMP/out-eprobe/eval-case-badfix-0/with_skill/run-1")" = "not_invoked True True" ] \
+  || fail "an executor whose stub probe failed was not recorded as not_invoked: $(exec_status "$TMP/out-eprobe/eval-case-badfix-0/with_skill/run-1")"
+pass
+
+# Launched, usage captured, run rejected: no init event, so the session-shape
+# check refuses the run -- but the session ran to a result event carrying usage.
+# That spend is measured, and counting it as unknown hides a real figure.
+exec_cost "$RUNNER" "$TMP/out-enoinit" "$TMP/case/evals.json" FAKE_NO_INIT=1
+[ "$(exec_status "$TMP/out-enoinit/eval-case-0/with_skill/run-1")" = "ok False True" ] \
+  || fail "a rejected run whose usage was captured was not recorded as ok with usage: $(exec_status "$TMP/out-enoinit/eval-case-0/with_skill/run-1")"
+[ "$(cost_of "$TMP/out-enoinit/eval-case-0/with_skill/run-1" "c['passes']['executor']['usage']['cache_read_input_tokens']")" = "360" ] \
+  || fail "a rejected run's captured usage was not kept verbatim"
+pass
+
+# Launched, no usage: the process started and died with no events. Whatever it
+# generated is unrecoverable -- the third state, which the fix must not
+# over-correct into a zero.
+exec_cost "$RUNNER" "$TMP/out-edie" "$TMP/case/evals.json" FAKE_CLAUDE_DIE=1
+[ "$(exec_status "$TMP/out-edie/eval-case-0/with_skill/run-1")" = "failed True True" ] \
+  || fail "an executor that launched and left no usage was not recorded as failed: $(exec_status "$TMP/out-edie/eval-case-0/with_skill/run-1")"
+pass
+
+# A well-formed stream whose result event carries no usage. The fake's auth
+# failure has that shape. Whether the real unauthenticated CLI reports usage is
+# not established here (#273), so the status follows the stream, not the error
+# text: a result with no usage object is launched-and-unmeasured, `failed`.
+exec_cost "$RUNNER" "$TMP/out-eauth" "$TMP/case/evals.json" FAKE_CLAUDE_AUTH_FAIL=1
+[ "$(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")" = "failed True True" ] \
+  || fail "a result event with no usage was not recorded as failed: $(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")"
+pass
+
+# The grader's never-launched path. subprocess.run raises OSError before any
+# process exists; that is no call at all, not a billed one. Driven through
+# grade_judged itself, because a missing binary would stop the executor first.
+python3 - "$RUNNER" "$TMP/no-such-claude" <<'PY' || fail "a grader that never launched was not recorded as not_invoked"
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+runner.CLAUDE_BIN = sys.argv[2]
+verdicts, analyzer, cost = runner.grade_judged(
+    [{"text": "a judged claim"}], "transcript", [], "g", None, 30)
+assert cost["status"] == "not_invoked", cost
+assert cost["usage"] is None, cost
+assert analyzer is None, analyzer
+assert [v["passed"] for v in verdicts] == [False], verdicts
+assert "grader unavailable" in verdicts[0]["evidence"], verdicts
+PY
+pass
+
+# Mutation: restore the verdict-derived status. The never-launched and the
+# rejected-with-usage runs must then go back to `failed`, proving the launch
+# state, not the error string, is what sets them.
+MUT_EXECSTATUS="$(new_mut_root execstatus)"
+python3 - "$RUNNER" "$MUT_EXECSTATUS/scripts/run-behavioural-eval.py" <<'PY'
+import pathlib, sys
+src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+text = src.read_text()
+mutated = text.replace('executor_cost["status"] = outcome["cost_status"]',
+                       'executor_cost["status"] = "failed" if outcome["error"] else "ok"')
+assert mutated != text, "mutation target not found: the executor cost status moved"
+dst.write_text(mutated)
+PY
+[ -s "$MUT_EXECSTATUS/scripts/run-behavioural-eval.py" ] \
+  || fail "could not build the verdict-status mutant: its target moved. This case would otherwise run a stale or absent mutant and pass vacuously."
+exec_cost "$MUT_EXECSTATUS/scripts/run-behavioural-eval.py" "$TMP/out-enobin-mut" \
+  "$TMP/case/evals.json" BEHAVIOURAL_EVAL_CLAUDE_BIN="$TMP/no-such-claude"
+[ "$(exec_status "$TMP/out-enobin-mut/eval-case-0/with_skill/run-1")" = "failed True True" ] \
+  || fail "the verdict-status mutant did not record a never-launched run as failed, so the not_invoked case is not proven load-bearing"
+exec_cost "$MUT_EXECSTATUS/scripts/run-behavioural-eval.py" "$TMP/out-enoinit-mut" \
+  "$TMP/case/evals.json" FAKE_NO_INIT=1
+[ "$(exec_status "$TMP/out-enoinit-mut/eval-case-0/with_skill/run-1")" = "failed False True" ] \
+  || fail "the verdict-status mutant did not record a rejected-with-usage run as failed, so the ok case is not proven load-bearing"
 pass
 
 # Unrecognised fields are STORED. Whether they reach a derived figure is
@@ -2897,6 +3008,19 @@ fu_field "$TMP/out-fu-fail" with_skill "g['execution_error']" | grep -q "follow-
   || fail "17g: a failed resume did not fail the run: $(fu_field "$TMP/out-fu-fail" with_skill "g['execution_error']")"
 [ "$(grep -c -- '--resume' "$TMP/fu-invoke.log")" = "2" ] \
   || fail "17g: the runner kept sending turns after one failed"
+pass
+
+# 17g'. The cost record of that run (#273). Turn 0 ran to a result event with
+#       usage; turn 1 launched and its result carried none. The pass launched a
+#       turn whose usage cannot be read, so it is `failed` -- cost unknown --
+#       and turn 0's measured usage is kept rather than thrown away.
+python3 -c "
+import json
+c=json.load(open('$TMP/out-fu-fail/eval-case-followup-0/with_skill/run-1/cost.json'))
+e=c['passes']['executor']
+assert e['status'] == 'failed', e
+assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 360, e
+" || fail "17g': a later turn without usage did not leave the pass failed with the earlier turn's usage kept"
 pass
 
 # 17h. MUTATION: a runner that ignores the case's turns must fail 17a. Without
