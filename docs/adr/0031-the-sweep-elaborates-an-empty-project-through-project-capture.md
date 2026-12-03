@@ -6,7 +6,7 @@ Provenance: [#564](https://github.com/Integral-Productivity/self-org-claude-plug
 
 ## Status
 
-Proposed (2026-12-03). Waits on Kraig Parkinson's acceptance.
+Accepted (2026-12-03). Kraig Parkinson merged the build in [#579](https://github.com/Integral-Productivity/self-org-claude-plugin/pull/579) and accepted this ADR the same day.
 
 ## Context
 
