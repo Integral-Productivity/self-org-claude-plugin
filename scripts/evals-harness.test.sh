@@ -453,8 +453,9 @@ pass
 #      stub's docstring names both probes, their dates and the per_page the second
 #      one passed, and never claims "in one call"; no work-list tool description
 #      claims "every status" or omits the paging note; the ID-resolution reference
-#      records the completed-action probe; and the close flow's evidence read uses
-#      the probed call shape and follows next_cursor. These are text checks on
+#      records the completed-action probe; and the close flow's evidence read
+#      passes the per_page the 2026-12-02 probe passed, as the docstring records
+#      it, and follows next_cursor. These are text checks on
 #      purpose: the defect was a false record, not a wrong behaviour.
 cat > "$TMP/provenance.py" <<'PY'
 import ast, re, sys
@@ -486,11 +487,19 @@ if "no completed action was on hand" in resolution:
     problems.append("ID-resolution reference still says no completed action was on hand")
 if "2026-12-02" not in resolution:
     problems.append("ID-resolution reference does not record the 2026-12-02 probe")
+# The probed per_page is read off the docstring's 2026-12-02 line, so the close
+# flow is held to the value that was actually probed, not to any number.
+probe = re.search(r"2026-12-02 \(#549\), `list_role_actions\(role_id, per_page: (\d+)\)`", flat)
+if not probe:
+    problems.append("stub docstring does not record the 2026-12-02 call shape")
 close = " ".join(open(close_path).read().split())
 step = close.split("## Step 1", 1)[-1].split("## Step 2", 1)[0]
-if not re.search(r"glassfrog_list_role_actions\(role_id, per_page: \d+\)", step) \
-        or "next_cursor" not in step:
+read = re.search(r"glassfrog_list_role_actions\(role_id, per_page: (\d+)\)", step)
+if not read or "next_cursor" not in step:
     problems.append("close flow's evidence read does not page with the probed call shape")
+elif probe and read.group(1) != probe.group(1):
+    problems.append(f"close flow's evidence read passes per_page: {read.group(1)}, "
+                    f"but the probe passed per_page: {probe.group(1)}")
 for p in problems:
     print(p)
 sys.exit(1 if problems else 0)
@@ -519,6 +528,53 @@ PY
 [ -s "$TMP/stub-mutant.py" ] || fail "the provenance mutant was not written"
 python3 "$TMP/provenance.py" "$TMP/stub-mutant.py" "$RESOLUTION" "$CLOSE_FLOW" >/dev/null \
   && fail "the provenance check passed a stub that claims 'in one call'"
+pass
+
+# 4h6. Mutation: one mutant per remaining branch of the provenance check, each
+#      written into a copy of the file it targets. The close flow's per_page is
+#      the case that matters most: a read that passes a per_page nobody probed
+#      while still calling itself "the call shape probed live" is the defect
+#      class of #549. Each builder fails loudly when its target text is missing.
+cat > "$TMP/mutate.py" <<'PY'
+import sys
+src, dst, target, replacement = sys.argv[1:]
+text = open(src).read()
+if target not in text:
+    sys.exit(f"mutant target {target!r} not found in {src}")
+mutant = text.replace(target, replacement, 1)
+assert mutant != text
+open(dst, "w").write(mutant)
+PY
+provenance_mutant() {  # <label> <slot: stub|resolution|close> <src> <target> <replacement>
+  local label="$1" slot="$2" src="$3" dst="$TMP/mutant-$1"
+  rm -f "$dst"
+  python3 "$TMP/mutate.py" "$src" "$dst" "$4" "$5" \
+    || fail "could not build the $label mutant: its target text is gone"
+  [ -s "$dst" ] || fail "the $label mutant was not written"
+  local s="$STUB" r="$RESOLUTION" c="$CLOSE_FLOW"
+  case "$slot" in
+    stub) s="$dst" ;;
+    resolution) r="$dst" ;;
+    close) c="$dst" ;;
+  esac
+  python3 "$TMP/provenance.py" "$s" "$r" "$c" >/dev/null \
+    && fail "the provenance check passed the $label mutant"
+  return 0
+}
+provenance_mutant close-per-page close "$CLOSE_FLOW" \
+  'glassfrog_list_role_actions(role_id, per_page: 500)' \
+  'glassfrog_list_role_actions(role_id, per_page: 1)'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant close-no-cursor close "$CLOSE_FLOW" \
+  ', and while `has_next_page` is true call it again with `cursor: <next_cursor>`' ''
+provenance_mutant my-projects-no-paging stub "$STUB" \
+  'Omit status for all statuses; "
+                                  "results are paged, follow next_cursor. ' \
+  'Omit status for all statuses. '
+provenance_mutant resolution-no-probe resolution "$RESOLUTION" \
+  'On 2026-12-02 (#549)' 'Later'
+provenance_mutant resolution-no-completed-on-hand resolution "$RESOLUTION" \
+  'Two live probes show it.' 'Two live probes show it; no completed action was on hand.'
 pass
 
 # 4i. A status outside the live enum is rejected, as the live schema rejects
