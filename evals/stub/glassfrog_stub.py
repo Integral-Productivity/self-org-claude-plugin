@@ -68,8 +68,8 @@ GlassFrog Extended. Counts only here; the repo is public (ADR-0017).
 - 2026-10-08 (#357, PR #362), no status filter. The other arguments were not
   recorded. `list_role_projects` returned current, someday, completed and
   archived together; `list_my_projects` returned current, someday and archived;
-  `list_role_actions` returned current and archived (no completed action was on
-  that role).
+  `list_role_actions` returned current and archived (no completed action came
+  back; whether the role held one was not checked).
 - 2026-12-02 (#549), `list_role_actions(role_id, per_page: 500)`, no status
   filter: 7 actions, 5 completed and 2 current, on one page
   (`has_next_page: false`).

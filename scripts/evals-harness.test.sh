@@ -453,7 +453,10 @@ pass
 #      stub's docstring names both probes, their dates and the per_page the second
 #      one passed, and never claims "in one call"; no work-list tool description
 #      claims "every status" or omits the paging note; the ID-resolution reference
-#      records the completed-action probe; and the close flow's evidence read
+#      records the completed-action probe; neither record says the 2026-10-08
+#      probe's role held no completed action (only that none came back, and that
+#      whether it held one was not checked); both still name `completed` from
+#      list_my_projects as unobserved; and the close flow's evidence read
 #      passes the per_page the 2026-12-02 probe passed, as the docstring records
 #      it, and follows next_cursor. These are text checks on
 #      purpose: the defect was a false record, not a wrong behaviour.
@@ -485,6 +488,19 @@ for name in ("glassfrog_list_role_projects", "glassfrog_list_role_actions",
 resolution = " ".join(open(resolution_path).read().split())
 if "no completed action was on hand" in resolution:
     problems.append("ID-resolution reference still says no completed action was on hand")
+# The 2026-10-08 probe saw no completed action come back. Its arguments were not
+# recorded and results are paged, so neither record may say the role held none,
+# and both must say that was not checked.
+for label, text in (("stub docstring", flat), ("ID-resolution reference", resolution)):
+    if re.search(r"no `?completed`? action (was|existed) on (that|the) role", text):
+        problems.append(f"{label} claims the probed role held no completed action")
+    if "whether the role held one was not checked" not in text:
+        problems.append(f"{label} does not say whether the role held a completed action went unchecked")
+# What was never observed stays named as such.
+if not re.search(r"Extrapolated, not observed: `completed` from `list_my_projects`", flat):
+    problems.append("stub docstring no longer marks `completed` from list_my_projects as extrapolated")
+if "`completed` from `glassfrog_list_my_projects` has not been observed" not in resolution:
+    problems.append("ID-resolution reference no longer says `completed` from list_my_projects was not observed")
 if "2026-12-02" not in resolution:
     problems.append("ID-resolution reference does not record the 2026-12-02 probe")
 # The probed per_page is read off the docstring's 2026-12-02 line, so the close
@@ -575,6 +591,25 @@ provenance_mutant resolution-no-probe resolution "$RESOLUTION" \
   'On 2026-12-02 (#549)' 'Later'
 provenance_mutant resolution-no-completed-on-hand resolution "$RESOLUTION" \
   'Two live probes show it.' 'Two live probes show it; no completed action was on hand.'
+# The overstated mutants keep the "not checked" wording and the unchecked ones
+# carry no overstated claim, so each is killed by its own branch alone.
+provenance_mutant stub-overstated stub "$STUB" \
+  'whether the role held one was not checked' \
+  'whether the role held one was not checked; no completed action was on that role'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-overstated resolution "$RESOLUTION" \
+  'whether the role held one was not checked' \
+  'whether the role held one was not checked; no `completed` action was on that role'
+provenance_mutant stub-unchecked stub "$STUB" \
+  '; whether the role held one was not checked' ''
+provenance_mutant resolution-unchecked resolution "$RESOLUTION" \
+  '; whether the role held one was not checked' ''
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant stub-no-extrapolation stub "$STUB" \
+  '`completed` from `list_my_projects`; ' ''
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-no-extrapolation resolution "$RESOLUTION" \
+  '`completed` from `glassfrog_list_my_projects` has not been observed. ' ''
 pass
 
 # 4i. A status outside the live enum is rejected, as the live schema rejects
