@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.15.0...v1.15.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **hook:** stamp the plugin copy's channel into every payload ([#152](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/152)) ([#575](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/575)) ([c302cba](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/c302cba6943e60e3b85e237433dc5bc4d017e543))
+
 ## [1.15.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.14.1...v1.15.0) (2026-12-02)
 
 
