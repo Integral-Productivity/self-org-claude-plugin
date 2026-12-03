@@ -507,6 +507,29 @@ echo "$out" | grep -q 'plugin channels seen:' || fail "expected a channels line 
 echo "$out" | grep -q 'desktop-app (1)' || fail "expected desktop-app (1) in the channels line; got: $out"
 echo "$out" | grep -q 'no channel stamp (2)' || fail "expected the no-channel count in the channels line; got: $out"
 
+# 10h-2. per_channel -- the same sessions split by channel, so each alarm can
+#        judge one copy at a time (#577). A drop in the desktop-app copy must
+#        not hide inside a healthy total. Sessions with no channel stamp keep
+#        their own bucket, `no-stamp`; they are never folded into a channel.
+js="$(CLAUDE_PROJECTS_DIR="$C" bash "$SCRIPT" --hook "$HOOK" --json)"
+echo "$js" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+pc=d["per_channel"]
+assert set(pc)=={"cache","desktop-app","no-stamp"}, pc
+assert pc["cache"]["sessions"]==1 and pc["cache"]["fired"]==1, pc
+assert pc["cache"]["versions"]=={"1.16.0":1}, pc
+assert pc["desktop-app"]["sessions"]==1 and pc["desktop-app"]["fired"]==0, pc
+assert pc["desktop-app"]["versions"]=={"1.15.0":1}, pc
+assert pc["no-stamp"]["sessions"]==2, pc
+assert pc["no-stamp"]["versions"]=={"1.12.0":1}, pc
+assert pc["no-stamp"]["no_version"]==1, pc
+for c in pc.values():
+    assert c["conditional"]==0, pc
+assert sum(c["sessions"] for c in pc.values())==d["sessions"], pc
+assert "per_channel" in d["in_repo"], d["in_repo"]
+' || fail "per_channel wrong: $js"
+
 # 10i. The real hook's stamp must parse. 10h checks the reader against
 #      hand-written stamps and the hook suite checks the writer against literal
 #      text; neither alone fails if the two formats drift apart.
