@@ -4,7 +4,7 @@ This is the canonical rubric for judging whether a GlassFrog **project** is well
 
 - `/self-org:project-review` -- the adversarial project-review panel (via `project-review-critics.md`, which turns each dimension below into a critic lens).
 - `/self-org:commit-project` -- the capture-time guardrail, which loads Family A only (via the `project-capture` subagent).
-- `/self-org:project-sweep` -- the stalled/blocked sweep, which owns the detection logic emitting this rubric's reserved `stale`, `blocked` and `ready-to-close` states.
+- `/self-org:project-sweep` -- the stalled/blocked sweep, which owns the detection logic emitting this rubric's reserved `stale`, `empty`, `blocked` and `ready-to-close` states.
 - `/self-org:project-triage` -- the readiness router, which loads the B3 executor-fit test only (via `project-triage-gates.md` Step 5) to choose between `ready-for-agent` and `ready-for-human`.
 
 Every project surface loads this file so "done enough" means one thing across the plugin. The rubric **describes**; it never auto-acts. Any fix it implies is drafted for a human to confirm.
@@ -80,8 +80,11 @@ A project's verdict is one state. When several apply, the verdict is the state o
 | `stale` | No movement over time | -- | **sweep (#76) only** |
 | `blocked` | Waiting on an external dependency | -- | **sweep (#76) only** |
 | `ready-to-close` | Signals say the outcome is reached; only `/self-org:close-project` closes it | -- | **sweep (#76) only** |
+| `empty` | Holds only its title: no note, no `DoD:` line, no actions, and the title fails A1 | -- | **sweep (#76) only** |
 
 `stale`, `blocked` and `ready-to-close` require signals (age, `status: "waiting"`, no recent action, a DoD with evidence, all actions completed, a note that says the outcome is reached) that belong to the sweep. `/self-org:project-review` never emits them. A `ready-to-close` finding is never a write: the sweep names `/self-org:close-project` for the user to type.
+
+`empty` needs all four of its signals at once: the note is empty (tool-written `Triage <ts>:` and `Source:` lines do not count), the description has no `DoD:` line, the project has no actions, and the title fails A1. The A1 part is a text judgment by A1's wording, so the finding labels it that way. `empty` is about missing information, not a missing next action, so the sweep checks it after `ready-to-close` and before `stale`. The sweep never writes for an `empty` finding except through the confirmed `project-capture` interview, which appends a note and a `DoD:` line and never rewrites the title ([ADR-0031](../../docs/adr/0031-the-sweep-elaborates-an-empty-project-through-project-capture.md)).
 
 ---
 
