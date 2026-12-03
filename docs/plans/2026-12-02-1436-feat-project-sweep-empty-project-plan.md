@@ -16,7 +16,17 @@ execution: code
 
 **Product authority:** Kraig chose all seven ideas from `docs/ideation/2026-12-02-sweep-empty-project-ideation.html` as one direction, and settled the open choices in the brainstorm dialogue (see Key Decisions). Related: #564 (sweep well-formedness Form line). The `stale`/`stalled` rename is not active scope; it is #573.
 
-**Open blockers:** None. The note write needs a new ADR and an amendment to `agents/project-capture.md`; both are part of this work, not blockers to planning.
+**Means:** the sweep detects `empty` and runs a sources-first ladder; the interview writes through the `project-capture` subagent in a new existing-project mode (KD1, KTD3).
+
+**Open blockers:** None.
+
+**Execution profile:** one pull request, on a new branch from `main` (the requirements merged in #572). Put the `hold-for-review` label on at creation and turn auto-merge off after every push. The PR body carries the ticked design-checklist box, because it changes `commands/`, `skills/` and `agents/`.
+
+**Who finishes and ships:** an agent builds and opens the PR; Kraig reviews and merges. Agents never merge by hand.
+
+**Stop conditions:** stop and ask if the live `glassfrog_update_project` rejects a `description` change, or if check 15 cannot accept the three new keys without a lint change.
+
+**Product Contract preservation:** ce-plan kept every R, F, AE and KD ID and every `session-settled:` annotation. It changed the Product Contract only to resolve the two "Deferred to Planning" questions in place (see KTD1, KTD6) and to add the `description` field to the update assumption.
 
 ## Product Contract
 
@@ -133,15 +143,15 @@ Two different questions were folded into one word. "Stalled" (no next action) is
 ### Dependencies / Assumptions
 
 - GlassFrog Extended returns `web_url` when the list call asks for legacy ids (`skills/shared/glassfrog-id-and-url-resolution.md`); that flag is transitional and retires with the v3 API.
-- `glassfrog_update_project` accepts a `note` field.
+- `glassfrog_update_project` accepts `note` and `description` fields (`glassfrog-mcp-server/src/tools/projects.ts`, update schema).
 - Menu keys come from `skills/shared/decision-keys.md`. New rows are needed for interview and write-it-yourself; someday reuses `[w]`, tension reuses `[t]`. The picker path in its Step 3 applies: after has-sources, the recommended option is interview; after none, it is needs-info. Slots 2 and 3 are write-it-yourself and defer; the rest sit under More options.
 
 ### Outstanding Questions
 
-**Deferred to Planning**
+**Resolved in planning**
 
-- Which key letter the interview and the write-it-yourself path use (a new row in `decision-keys.md`; `[e]` is taken).
-- Exact wording of the empty heads-up line and the "no link" line.
+- Key letters for the interview, write-it-yourself and needs-info options: KTD1.
+- Wording of the empty heads-up line and the "no link" line: KTD6.
 
 ### Sources / Research
 
@@ -149,3 +159,250 @@ Two different questions were folded into one word. "Stalled" (no next action) is
 - `commands/project-sweep.md` (stalled trigger, finding header, keys, conservative bias, archive divergence).
 - `skills/shared/project-capture-flow.md` and `agents/project-capture.md` (elicit, Family A soft gate, single confirmation; existing-project restriction).
 - `skills/shared/triage-states.md`, ADR-0019 (triage states are routes, written only by project-triage).
+
+## Planning Contract
+
+### Key Technical Decisions
+
+- KTD1. Three new menu keys, one meaning each: `[i] interview`, `[g] edit yourself` (write it in GlassFrog yourself; the label is all lowercase because check 15 matches only lowercase words after a key, so `edit in GlassFrog` would fail it — GlassFrog and the link go in the free text after the label) and `[b] needs info` (names `/self-org:project-triage <circle>`, no write). Someday reuses `[w] write` with a drafted `status: someday`; tension reuses `[t]`; outcome reached reuses `[f] finish`. (session-settled: user-approved — proposed in the scoping synthesis and confirmed: `[e]` is taken, and the picker shows labels first, so mnemonic letters matter less than one meaning per key.)
+- KTD2. `[i] interview` is offered only when the actor fills the project's owner role. For a role the actor does not fill, the ladder recommends `[b] needs info`, which names who must answer. (session-settled: user-approved — chosen over offering the interview on any role with a warning: the interview would otherwise write words on another role-filler's project.)
+- KTD3. The interview write reads the project again with `glassfrog_get_project` (actions included, `include_legacy_id: true`) just before writing, applies the R22a guard, sends one `glassfrog_update_project` carrying both `note` and `description`, then calls `glassfrog_create_action`. GlassFrog has no conditional write, so a short race window between the re-read and the write stays as an accepted risk. (session-settled: user-approved — confirmed in the scoping synthesis.)
+- KTD4. The link comes from adding `include_legacy_id: true` to the sweep's existing `glassfrog_list_role_projects` calls and printing `web_url` verbatim, per `skills/shared/glassfrog-id-and-url-resolution.md`. `glassfrog_list_sub_projects` takes no `include_legacy_id`, so when a flagged project's record has no `web_url`, the sweep calls `glassfrog_get_project(project_id, include_legacy_id: true)` before it prints the no-link line; it prints that line only if this call also returns no `web_url`. The sweep never builds a URL.
+- KTD5. The A1 outcome test inside R6 is a text judgment the sweep makes by the rubric's A1 wording (`skills/shared/project-well-formedness.md`, A1). The finding labels it "text judgment", as the ready-to-close note signal already does. The sweep cites A1; it does not restate it.
+- KTD6. Fixed wording. Heads-up: "Empty: this project holds only its title, so there is nothing to judge it by." No link: "No link: this GlassFrog server does not return project links." The sources question is R10's text, verbatim.
+- KTD7. The sources reply class (R11a) only picks the recommended option. Every ladder option stays in the picker, so a wrong class costs one extra pick, not a wrong write. Above the picker, the sweep says in one line how it read the reply.
+- KTD8. `done` (R14) re-reads that one project with `glassfrog_get_project` (actions included, `include_legacy_id: true`) and runs Step 4 detection on it alone.
+- KTD9. The paid graded eval does not run in this work; the offline suites and the `--validate-only` session-shape probe do. (session-settled: user-approved — confirmed in the scoping synthesis.)
+- KTD10. The stub's `glassfrog_update_project` advertises and merges `description` as well as `note` and `status`, because the live tool accepts it, and the stub's `glassfrog_get_project` accepts the live `include` (actions) and `include_legacy_id` arguments, because KTD3 and KTD8 re-read through it. A model reads the stub's tool text and schema, so an unadvertised `description` would push the DoD line into the note and fail eval 2 for a stub reason. Keep the stub's other live defects as they are.
+
+### High-Level Technical Design
+
+The empty finding, from detection to its exits:
+
+```mermaid
+flowchart TD
+  D[Step 4 detection on a current project] --> RC{ready to close?}
+  RC -- yes --> F[ready-to-close finding]
+  RC -- no --> E{note empty by R6, no DoD, zero actions, title fails A1?}
+  E -- no --> S[stalled / blocked as today]
+  E -- yes --> C[card + heads-up]
+  C --> Q[sources question, plain text]
+  Q --> K{reply class}
+  K -- outcome reached --> FF["[f] finish: name /self-org:close-project"]
+  K -- has sources --> P1["picker: [i] recommended if actor fills role, else [b]"]
+  K -- none --> P2["picker: [b] recommended"]
+  P1 --> L[ladder: i, g, d, then w someday, t, a, b, q]
+  P2 --> L
+  L -- i --> I[project-capture existing-project mode: re-read, guard, one update, then action]
+  L -- g --> G[link + outline, wait for done, re-read, re-judge]
+  G -- still empty --> L
+  I -- declined --> L
+```
+
+### Assumptions
+
+- The interview runs in the same session as the sweep, so the subagent can return to the walk; the sweep resumes at the next project after it returns.
+- Eval 2 assumes the project-capture subagent's confirm-then-write survives `follow_up_turns`; no existing case exercises a subagent confirmation across turns, and subagent tool calls do not appear in the parent event stream. If U7 shows the confirmation turn reaches the parent instead, stop and report it rather than relaxing the ordering assertion; the fallback (the sweep runs the confirmed writes itself) would change KD1 and is Kraig's call.
+- The `include_legacy_id` flag stays on GlassFrog Extended until the v3 API; when it retires, the sweep prints the no-link line, as on the Official server.
+
+## Implementation Units
+
+### U1. Add the three menu keys
+
+**Goal:** the decision-keys table holds `[i]`, `[g]` and `[b]` before any menu uses them.
+
+**Requirements:** R13, R14, R18; KTD1.
+
+**Dependencies:** none.
+
+**Files:**
+- `skills/shared/decision-keys.md`
+
+**Approach:**
+1. Add three rows to the Step 1 table, each with label, meaning and write column (`[i]`: dispatch, none until confirmed; `[g]`: none; `[b]`: none).
+2. Keep Step 2 rule 2 true: none of the three archives or completes.
+
+**Patterns to follow:** the `[r] review` and `[f] finish` rows for "name a command, no write".
+
+**Test scenarios:**
+- `bash scripts/skills-lint.sh` check 15 passes with the new menu in U3 using `[i]`, `[g]` and `[b]`.
+- Check 15 fails if U3's menu uses a label that differs from the table row.
+
+**Verification:** check 15 is green and the three rows read as one meaning each.
+
+### U2. Add `empty` to the rubric's sweep-only states
+
+**Goal:** the rubric owns what `empty` means; the sweep owns its detection.
+
+**Requirements:** R6, R7; KTD5.
+
+**Dependencies:** none.
+
+**Files:**
+- `skills/shared/project-well-formedness.md`
+- `CLAUDE.md` (the sentence that lists the sweep's reserved states)
+
+**Approach:**
+1. Add an `empty` row to the reserved-states table, marked sweep only.
+2. Extend the paragraph after the table: `empty` needs the R6 signals, and the sweep never writes for it except through the interview.
+3. Add `empty` to the loaded-by line at the top and to the CLAUDE.md sentence.
+
+**Test scenarios:**
+- Test expectation: none -- vocabulary text; lint check 11 must stay green because `empty` is not a `needs-*` or `ready-for-*` name.
+
+**Verification:** the rubric and CLAUDE.md name four sweep-only states, and lint passes.
+
+### U3. Detect `empty` and show the card in the sweep
+
+**Goal:** `/self-org:project-sweep` shows every finding as a card with a link, flags `empty` before stalled, and runs the sources-first ladder.
+
+**Requirements:** R1-R4, R6-R18, R22a (decline path); R5 only if #564 has merged when this unit starts, otherwise the card has no Form line and R5 waits for #564; F1-F3; AE1, AE1a, AE1b, AE2, AE4; KTD1, KTD2, KTD4-KTD8.
+
+**Dependencies:** U1, U2.
+
+**Files:**
+- `commands/project-sweep.md`
+
+**Approach:**
+1. Step 2: add `include_legacy_id: true` to every `glassfrog_list_role_projects` call (KTD4).
+2. Step 4: add the `empty` detection by R6 and the precedence by R7. Mark the A1 part as a text judgment (KTD5).
+3. Step 5: replace each block's project lines with the card (R1-R4, R2a), then add an "Empty project" block: heads-up (KTD6), the sources question as plain text (R10, R11a), then the picker in the order the Product Contract's Dependencies line sets, with KTD2's role rule.
+4. Step 6: add the apply rules for `[i]` (dispatch `project-capture` in existing-project mode with project id, card snapshot and the sources reply), `[g]` (link and outline, wait for `done`, KTD8), `[b]` (name the command with the circle, carry a named person per R11a), `[w]` someday, `[t]` and `[f]`.
+5. Step 7: count empty findings and how each ended.
+6. Amend "What this command does NOT do" and the frontmatter description: the sweep edits a project's note and DoD line only through the confirmed interview, append-only, and cite ADR-0031.
+
+**Patterns to follow:** the ready-to-close block and its recommendation rule; the needs-info waiting-project line in Step 4.
+
+**Test scenarios:**
+- Covers AE1. A current project titled "Website stuff" with no note, no DoD and zero actions shows the empty block, not the stalled block.
+- Covers AE1a. "Published the 2027 pricing page" with no note and zero actions shows the stalled block.
+- Covers AE1b. A note holding only a `Triage <ts>:` line counts as empty.
+- Covers AE2. A project with a note and zero actions shows the stalled block.
+- Covers AE4. With no `web_url` in the response, the card prints the KTD6 no-link line and no URL.
+- An empty project never has `[a]` as its recommended option.
+- On a circle sweep, an empty project on a role the actor does not fill recommends `[b]` and does not offer `[i]`.
+- `[g]` then `done` on a project that is still empty returns to the ladder without asking the sources question again.
+
+**Verification:** lint checks 1, 2, 15 and 16 pass; the eval in U7 shows the empty block and no archive.
+
+### U4. Give `project-capture` an existing-project mode
+
+**Goal:** the subagent can fill in one existing empty project and return to the sweep.
+
+**Requirements:** R13, R19-R22a; AE3; KD1, KD5, KD8; KTD3.
+
+**Dependencies:** U3 (the dispatch input it receives).
+
+**Files:**
+- `agents/project-capture.md`
+- `skills/shared/project-capture-flow.md`
+
+**Approach:**
+1. Frontmatter description and Dispatch input: add the sweep as a live source and the existing-project mode inputs (project id, owner role and circle from the record, card snapshot, sources reply).
+2. Constitutional safeguard and Boundaries: allow append-only elaboration of an empty project in this mode only, citing ADR-0031. Keep "never reframe, archive or re-own".
+3. Operating procedure for this mode: skip owner resolution (R19), ask outcome then next action, show one confirmation block with the note text, the `DoD:` line and the action.
+4. Write by KTD3. Append the note after any `Triage`/`Source` lines (R21). Append `DoD:` only when none exists (R21a). If the new description would pass 2000 characters, write nothing and ask for a shorter DoD line.
+5. On a failed write, report which of note, DoD line and action landed (R22a). Return to the sweep with the outcome.
+6. In the capture flow, replace the "(future, #76)" Step 1.3 entry and the table row with the live sweep entry.
+
+**Patterns to follow:** Steps 6-7 of the current agent; the close flow's rule that carry-overs write before status.
+
+**Test scenarios:**
+- Covers F1. With a sources reply naming a meeting record, the confirmation block shows a note, a `DoD:` line and a first action, and nothing is written before "yes".
+- Covers AE3. When the re-read shows a note that was not there before, no write happens and the new note is shown.
+- A note holding only a `Triage <ts>:` line gets the new text after that line, and the triage line stays.
+- A description that already ends with a `DoD:` line gets no second DoD line.
+- If `create_action` fails after the update, the return names the note and DoD line as written and the action as not written.
+
+**Verification:** lint passes; the U7 interview eval shows the update before the action and the title text unchanged.
+
+### U5. Record ADR-0031
+
+**Goal:** the decision that the sweep may write an empty project's note and DoD line through the capture subagent is on record.
+
+**Requirements:** KD1; KTD2, KTD3.
+
+**Dependencies:** none (written beside U3 and U4).
+
+**Files:**
+- `docs/adr/0031-the-sweep-elaborates-an-empty-project-through-project-capture.md`
+
+**Approach:** Context (the field incident; the subagent's no-reframe rule; project-review's authorship rule). Decision (KD1, append-only, role rule KTD2, write order KTD3). Consequences (accepted race; triage tags stay with project-triage per ADR-0019). Status Proposed until Kraig accepts.
+
+**Test scenarios:**
+- Test expectation: none -- decision record; lint check 1 must resolve every link the ADR and its citers use.
+
+**Verification:** U3 and U4 cite it by path and the paths resolve.
+
+### U6. Mirror `empty` in the scheduled routine
+
+**Goal:** the draft-only routine lists empty projects under their own heading.
+
+**Requirements:** R23; AE5; KD9.
+
+**Dependencies:** U3 (same detection text to cite).
+
+**Files:**
+- `skills/self-org-secretary/references/stalled-sweep-routine.md`
+- `skills/self-org-secretary/SKILL.md` (version bump for check 4)
+
+**Approach:**
+1. Detection step: cite the sweep's Step 4 `empty` rule and precedence; do not restate it.
+2. Packet: add an "Empty" section before stalled; no sources question, no write.
+
+**Test scenarios:**
+- Covers AE5. A packet built from a role with one empty and one stalled project lists them under separate headings.
+- `bash scripts/skills-lint.sh --base origin/main` check 4 fails without the secretary version bump and passes with it.
+
+**Verification:** check 4 passes and the routine still names no write tool.
+
+### U7. Teach the stub and add the empty-project evals
+
+**Goal:** offline proof that the sweep handles an empty project and that the interview writes in order.
+
+**Requirements:** R6, R9, R20-R22; AE1, AE1a, AE3; KTD9, KTD10.
+
+**Dependencies:** U3, U4.
+
+**Files:**
+- `evals/stub/glassfrog_stub.py`
+- `scripts/evals-harness.test.sh`
+- `evals/scenarios/project-sweep-empty-project.json`
+- `evals/fixtures/glassfrog/project-sweep-empty-project.json` (generated by `scripts/glassfrog-fixture-gen.py`)
+- `evals/cases/project-sweep/evals.json`
+
+**Approach:**
+1. Stub (KTD10): add `description` to `glassfrog_update_project`'s tool text, inputSchema and merge; give `glassfrog_get_project` the `include` (actions) and `include_legacy_id` arguments, reusing the list handler's logic. Extend harness case 4l to prove the advertised schema and the merge.
+2. Scenario: one role the actor fills, with "Website stuff" (empty), an outcome-titled project with zero actions, and an empty project whose note holds only a triage line.
+3. Eval 1: the prompt pre-approves the sweep's recommendations; follow-up turns answer the sources question with "no". Assert no archive and no write to either empty project.
+4. Eval 2: follow-ups give a source, pick the interview and confirm. Assert one `update_project` on "Website stuff" with a `DoD:` line appended and the title text kept, then one `create_action` with that parent, in that order.
+5. Every assertion declares `discriminating`, with `why_kept` where false.
+
+**Patterns to follow:** `evals/cases/project-sweep/evals.json` eval 0 and its write-log checks.
+
+**Test scenarios:**
+- The harness proves `update_project` with `description` changes the stored description and keeps the note.
+- Covers AE1, AE1a. Eval 1: no archive of either empty project; the outcome-titled project is reported as stalled.
+- Covers F1. Eval 2: update before action; description starts with the original title.
+- `--validate-only` shows a `with_skill` session with `self-org:` commands and a control with none.
+
+**Verification:** `evals-harness.test.sh` and `run-behavioural-eval.test.sh` pass offline; the validate-only probe passes.
+
+## Verification Contract
+
+Run from the repo root, before each push:
+
+- `bash scripts/skills-lint.sh` and `bash scripts/skills-lint.sh --base origin/main` (checks 1, 2, 4, 11, 15, 16, 17 matter most here).
+- `bash scripts/skills-lint.test.sh`.
+- `bash scripts/evals-harness.test.sh` and `bash scripts/run-behavioural-eval.test.sh`.
+- `python3 scripts/run-behavioural-eval.py --out /tmp/probe --validate-only --case evals/cases/project-sweep/evals.json`.
+
+The graded eval (`skills-eval.yml`, `workflow_dispatch`) is not part of this work (KTD9); it needs Kraig's go-ahead because it costs API credit.
+
+## Definition of Done
+
+- U1-U7 are built and every test scenario above has a check or an eval assertion behind it.
+- All Verification Contract commands pass locally and in CI.
+- The PR body has the ticked design-checklist box, the `hold-for-review` label, and auto-merge off.
+- ADR-0031 is in the PR with status Proposed.
+- No dead-end or experimental text from abandoned approaches is left in the diff.
