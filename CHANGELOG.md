@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.17.0...v1.17.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* async-tactical description without angle brackets; project-triage description under 500 characters ([#589](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/589)) ([d5e5873](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/d5e58731fac640f35b8facfbb7a10e54d69993e8))
+
 ## [1.17.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.16.0...v1.17.0) (2026-12-03)
 
 
