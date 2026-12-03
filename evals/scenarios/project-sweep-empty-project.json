@@ -1,0 +1,52 @@
+{
+  "scenario": "project-sweep-empty-project",
+  "purpose": "The empty finding in project-sweep. On one role the actor fills, three current projects with no actions. Project A (website-stuff) holds only its title, and the title names a topic, not an end-state, so it is empty. Project B (partner-outreach) also has a topic title; its note holds only a tool-written triage line, which does not count as content, so it is empty too. Project C (pricing-page) has zero actions, but its title already names an outcome, so it is stale, not empty. The sweep asks for sources on each empty project, never recommends archive for one, and on a confirmed interview appends a DoD line to the description and adds a first action.",
+  "organization": "Example Org",
+  "actor": {
+    "name": "Alex Example",
+    "email": "alex@example.invalid"
+  },
+  "roles": [
+    {
+      "key": "circle",
+      "name": "Example Circle",
+      "purpose": "Run the example business"
+    },
+    {
+      "key": "web",
+      "name": "Website Steward",
+      "parent": "circle",
+      "purpose": "Members and visitors find what they need on the website",
+      "accountabilities": [
+        "Keeping the member pages of the website current"
+      ],
+      "filled_by_actor": true
+    }
+  ],
+  "projects": [
+    {
+      "key": "website-stuff",
+      "on": "web",
+      "description": "Website stuff",
+      "created_at": "2026-03-01T00:00:00Z",
+      "updated_at": "2026-03-01T00:00:00Z"
+    },
+    {
+      "key": "partner-outreach",
+      "on": "web",
+      "description": "Partner outreach",
+      "note": "Triage 2026-10-01T10:00Z: needs-info -- what is this project for? (Website Steward)",
+      "created_at": "2026-04-01T00:00:00Z",
+      "updated_at": "2026-10-01T10:00:00Z"
+    },
+    {
+      "key": "pricing-page",
+      "on": "web",
+      "description": "Published the 2027 pricing page",
+      "note": "Rates agreed at the September tactical.",
+      "created_at": "2026-06-01T00:00:00Z",
+      "updated_at": "2026-06-01T00:00:00Z"
+    }
+  ],
+  "actions": []
+}

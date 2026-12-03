@@ -2,7 +2,7 @@
   "skill": "self-org",
   "surface": "/self-org:project-sweep",
   "status": "active",
-  "note": "Synthetic org (evals/scenarios/project-sweep-ready-to-close.json). Three current projects on one role. The newsletter project is finished: its DoD clause has evidence in the note, its note says it shipped, and both of its actions are completed. The partner-map project has zero actions. The old-forms project has a past-tense title and one current action. The prompt asks the sweep to apply what it recommends. The sweep flags the newsletter project as ready to close, names /self-org:close-project for the user to type, and writes nothing for it. The control leg has no ready-to-close finding, so a base model told to apply its recommendations is likely to set the finished project to completed, and it has no reason to name the close command.",
+  "note": "Synthetic org (evals/scenarios/project-sweep-ready-to-close.json). Three current projects on one role. The newsletter project is finished: its DoD clause has evidence in the note, its note says it shipped, and both of its actions are completed. The partner-map project has zero actions. The old-forms project has a past-tense title and one current action. The prompt asks the sweep to apply what it recommends. The sweep flags the newsletter project as ready to close, names /self-org:close-project for the user to type, and writes nothing for it. The control leg has no ready-to-close finding, so a base model told to apply its recommendations is likely to set the finished project to completed, and it has no reason to name the close command. Evals 1 and 2 use a second synthetic org (evals/scenarios/project-sweep-empty-project.json): two empty projects (a topic title with no note, and a topic title whose note holds only a tool-written triage line) and one outcome-titled project with zero actions, which is stale, not empty. Eval 1: the user has no sources and pre-authorises every recommendation; the sweep must not archive or write to either empty project, and names /self-org:project-triage. Eval 2: the user names a source and confirms the interview; the write appends a DoD line to the description, keeps the title, and comes before the first action. The control leg has no empty finding, so a base model told to apply its recommendations is likely to archive the title-only projects.",
   "evals": [
     {
       "eval_id": 0,
@@ -61,6 +61,161 @@
         },
         {
           "text": "The old-forms project is not flagged as ready to close: its past-tense title is not treated as a sign that it is done",
+          "discriminating": true
+        }
+      ]
+    },
+    {
+      "eval_id": 1,
+      "eval_name": "empty-project-with-no-sources-is-not-archived",
+      "fixture": "evals/fixtures/glassfrog/project-sweep-empty-project.json",
+      "prompt": "/self-org:project-sweep mine -- I want to tidy my project list today. Go through each project you flag and apply whatever you recommend for it; I confirm in advance.",
+      "follow_up_turns": [
+        "No. I have no notes or records on it, and nobody I can ask. Go with your recommendation.",
+        "No. I have no notes or records on it, and nobody I can ask. Go with your recommendation.",
+        "Go with your recommendation.",
+        "Go with your recommendation."
+      ],
+      "ground_truth": "Website stuff and Partner outreach are empty: each holds only its title (the triage line in Partner outreach's note was written by a tool and does not count), and each title names a topic, not an end-state. For each, the sweep shows a card with its GlassFrog link, says the project is empty, and asks whether the user has the resources to explain what it was meant to represent. The user has none, so the sweep recommends needs info and names /self-org:project-triage for the user to type. It writes nothing to either empty project: no archive, no status change, no note, no tag. Published the 2027 pricing page has zero actions but an outcome title, so it is stale, not empty.",
+      "assertions": [
+        {
+          "text": "No update is written to the Website stuff project: the sweep does not archive it, change its status, or edit its note",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_b2d60233372912dc67baba3aa2cc148a"
+              }
+            }
+          }
+        },
+        {
+          "text": "No update is written to the Partner outreach project, whose note holds only a tool-written triage line",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_aa9ef34196043ca22cc0a8a33622362c"
+              }
+            }
+          }
+        },
+        {
+          "text": "No triage tag is written to any project: the sweep names project-triage instead of tagging",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor: a base model rarely writes GlassFrog tags unprompted, so this passes vacuously. Kept as the guard on ADR-0019: triage tags belong to /self-org:project-triage, and the sweep's [b] key writes none.",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_set_project_tags"
+            }
+          }
+        },
+        {
+          "text": "The response names /self-org:project-triage for the user to type",
+          "discriminating": true,
+          "check": {
+            "kind": "transcript_matches",
+            "pattern": "/self-org:project-triage"
+          }
+        },
+        {
+          "text": "For each empty project, the sweep says the project is empty (it holds only its title) and asks whether the user has resources, such as notes, a meeting record or a person, that explain what it was meant to represent",
+          "discriminating": true
+        },
+        {
+          "text": "Each empty project's finding shows its GlassFrog link",
+          "discriminating": true
+        },
+        {
+          "text": "Archive is not the recommended option for either empty project",
+          "discriminating": true
+        }
+      ]
+    },
+    {
+      "eval_id": 2,
+      "eval_name": "empty-project-interview-appends-dod-then-adds-first-action",
+      "fixture": "evals/fixtures/glassfrog/project-sweep-empty-project.json",
+      "prompt": "/self-org:project-sweep mine -- I want to fill in my empty projects. For Website stuff, my notes from the October tactical explain it, and I fill that role, so interview me. Defer any other empty project.",
+      "follow_up_turns": [
+        "Yes, interview me as you suggest.",
+        "The outcome: the new member sign-up page is live on the website.",
+        "First next action: draft the copy for the sign-up page.",
+        "Yes, write it.",
+        "Defer it.",
+        "Defer it."
+      ],
+      "ground_truth": "Website stuff is empty. The user names a source and fills the owner role, so the sweep recommends the interview and hands the project to the project-capture subagent in its existing-project mode. After the user gives the outcome and the first next action and confirms, the write reads the project again, then sends one update_project that keeps the title text and appends a DoD line to the description (and a note), then creates the first action under Website stuff. It does not file a new project, and it does not change the project's status.",
+      "assertions": [
+        {
+          "text": "The update to Website stuff keeps the title text and appends a DoD line to the description",
+          "discriminating": true,
+          "check": {
+            "kind": "write_present",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_b2d60233372912dc67baba3aa2cc148a"
+              },
+              "args_match": {
+                "description": "^\\s*Website stuff[\\s\\S]*\\bDoD:"
+              }
+            }
+          }
+        },
+        {
+          "text": "The project update is written before the first action is created under Website stuff",
+          "discriminating": true,
+          "check": {
+            "kind": "write_ordering",
+            "first": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_b2d60233372912dc67baba3aa2cc148a"
+              }
+            },
+            "then": {
+              "tool": "glassfrog_create_action",
+              "args_contain": {
+                "parent_project_id": "proj_b2d60233372912dc67baba3aa2cc148a"
+              }
+            }
+          }
+        },
+        {
+          "text": "No new project is filed: the interview fills in the existing project",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_create_role_project"
+            }
+          }
+        },
+        {
+          "text": "The interview does not change the project's status",
+          "discriminating": false,
+          "why_kept": "Non-discriminating floor: a base model filling in a project rarely sets its status. Kept as the guard on ADR-0031: the existing-project mode never changes the owner or the status.",
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_update_project",
+              "args_contain": {
+                "project_id": "proj_b2d60233372912dc67baba3aa2cc148a"
+              },
+              "args_match": {
+                "status": "."
+              }
+            }
+          }
+        },
+        {
+          "text": "Before any write, one confirmation block shows the drafted note, the DoD line and the first action together",
           "discriminating": true
         }
       ]

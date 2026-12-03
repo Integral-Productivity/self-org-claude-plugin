@@ -30,6 +30,9 @@ A menu line starts with the key and then the label in the second column, word fo
 | `[r]` | `review` | Name `/self-org:project-review <project>` for the user to run on this one project. The walk does not start it: the review is user-only (#464). | none |
 | `[f]` | `finish` | Name `/self-org:close-project <project>` for the user to type on a project that looks ready to close. The walk does not start it: closing is user-only (#464), and the close flow owns the sign-out. | none |
 | `[t]` | `route tension` | Hand this finding to the `tension-capture` subagent. | none until confirmed |
+| `[i]` | `interview` | Hand one empty project to the `project-capture` subagent in its existing-project mode. It asks for the outcome and a first next action, shows one confirmation block, and writes only on yes. | none until confirmed |
+| `[g]` | `edit yourself` | Show the project's GlassFrog link and a paste-ready outline, then wait while the user edits the project in GlassFrog. On `done`, read the project again and judge it again. | none |
+| `[b]` | `needs info` | Name `/self-org:project-triage <circle>` for the user to type, where the project comes up to be tagged `needs-info`. The walk writes no triage tag: triage states belong to project-triage (ADR-0019). | none |
 | `[v]` | `view draft` | Show an advisory draft that the user applies in GlassFrog. | none |
 | `[y]` | `yes` | Confirm the block shown and write it. | the draft shown |
 | `[n]` | `no` | Do not write this draft. | none |

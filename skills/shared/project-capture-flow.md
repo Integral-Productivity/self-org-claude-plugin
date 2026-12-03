@@ -1,6 +1,6 @@
 # Project Capture Flow -- Shared Reference
 
-This document specifies the canonical **P-flow** used by every project capture in this plugin: the on-demand `/self-org:commit-project` command and the `project-capture` subagent (and, later, ambient project-language detection and stalled-sweep escalation).
+This document specifies the canonical **P-flow** used by every project capture in this plugin: the on-demand `/self-org:commit-project` command and the `project-capture` subagent (and, later, ambient project-language detection). `/self-org:project-sweep` also dispatches the subagent, in its existing-project mode, to fill in one `empty` project.
 
 The P-flow is **draft-and-confirm**: Claude proposes a complete project (owner role + outcome-framed description + a first next-action), soft-gates it against the well-formedness rubric's Family A, the human confirms or edits per-project, and only on explicit confirmation do the write calls fire. No auto-file. No silent file. Per-project confirmation, never batched.
 
@@ -35,9 +35,9 @@ The flow can begin in three ways:
 
 1. **Explicit command.** User runs `/self-org:commit-project` (optionally with the project text as `$ARGUMENTS`). Intent is clear; proceed.
 2. **Ambient detection.** *(future)* `self-org-ai-governance` is loaded and Claude observes project-shaped language in conversation ("I need to get X done", "we should build Y", "my goal this quarter is Z"). Claude **pauses** and offers to capture: *"That sounds like a project worth filing -- want me to draft one?"* If the user assents, proceed. If they deflect, drop it.
-3. **Stalled-sweep escalation.** *(future, #76)* The stalled-project sweep surfaces a role with no live projects and offers to capture one. User confirms or skips; proceed for those they confirm.
+3. **Sweep interview.** `/self-org:project-sweep` finds an `empty` project (only a title) and the user picks `[i] interview`. The sweep dispatches the `project-capture` subagent in its existing-project mode for that one project. This entry does not file a new project: it asks for the outcome and a first next-action, shows one confirmation, then appends a note and a `DoD:` line to the existing project and adds the action (`agents/project-capture.md`, "Existing-project mode"; [ADR-0031](../../docs/adr/0031-the-sweep-elaborates-an-empty-project-through-project-capture.md)). A sweep that offers to capture a new project for a role with no live projects is still future.
 
-Only the explicit path ships in this phase. The other two are named here as the extension seam -- the same P-flow serves them when they land.
+The explicit path and the sweep interview ship. Ambient detection is named here as the extension seam -- the same P-flow serves it when it lands.
 
 Never proceed past Step 1 without the user's clear assent to capture.
 
@@ -193,6 +193,6 @@ Name it. Do not fabricate a `role_id` or `proj_id`. Tell the user: *"GlassFrog i
 | `/self-org:commit-project` | Entry at Step 1.1 (explicit command). Runs Steps 2–8 via the `project-capture` subagent. The capture-time twin of the after-the-fact `/self-org:project-review`. |
 | `/self-org:project-review` | Operates on *existing* projects (Family A **and** B, adversarial critics, advisory reframes/archives). Where this flow prevents thin projects at intake, project-review cleans them up after the fact. Both load `./project-well-formedness.md` so "well-formed" means one thing. |
 | `self-org-ai-governance` (ambient detection) | *(future)* Entry at Step 1.2 (ambient). On user assent, dispatches the `project-capture` subagent to run Steps 2–8. |
-| Stalled-project sweep (#76) | *(future)* Entry at Step 1.3 (escalation). A role with no live projects can route into this flow to capture one. |
+| `/self-org:project-sweep` | Entry at Step 1.3 (sweep interview). For one `empty` project the user picked `[i] interview` on, dispatches the `project-capture` subagent in its existing-project mode: it appends a note and a `DoD:` line and adds a first next-action, after one confirmation. |
 
-All surfaces that file a project call the same `create_role_project` -> `create_action(parent_project_id)` primitive with the same constitutional safeguard. They differ in conversational shape, not in what lands in GlassFrog.
+All surfaces that file a project call the same `create_role_project` -> `create_action(parent_project_id)` primitive with the same constitutional safeguard. The sweep interview files no project: it calls `update_project` (append only) -> `create_action(parent_project_id)` on the existing one, under the same confirmation rule. They differ in conversational shape, not in what lands in GlassFrog.
