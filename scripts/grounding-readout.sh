@@ -380,6 +380,9 @@ UNBOUND_RE = re.compile(r"operating \*\*unbound\*\*:([^\n]*)", re.I)
 VERSION_RE = re.compile(
     r"(?:self-org plugin|holacracy-claude-plugin) v(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?|unknown)")
 
+CHANNEL_RE = re.compile(
+    r"self-org plugin v\S+? \((cache|desktop-app|checkout|other|unknown)\)")
+
 # Template metavariables that must never score. These are what the 2026-07-20
 # window's only assistant-emitted bold announcements actually were.
 PLACEHOLDERS = {
@@ -490,10 +493,11 @@ def emitted_by_assistant(rec):
 def scan(path):
     fired = announce = remit = chapter = conditional = unbound = False
     version = None
+    channel = None
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
-        return fired, announce, remit, chapter, version, conditional, unbound
+        return fired, announce, remit, chapter, version, channel, conditional, unbound
     with fh:
         for line in fh:
             if not line.strip():
@@ -521,6 +525,10 @@ def scan(path):
                     m = VERSION_RE.search(line)
                     if m:
                         version = m.group(1)
+                if channel is None:
+                    m = CHANNEL_RE.search(line)
+                    if m:
+                        channel = m.group(1)
 
             texts, tools = emitted_by_assistant(rec)
 
@@ -546,7 +554,7 @@ def scan(path):
                 break
     # A session that got the full directive is a firing, whatever else its
     # hook records say; it is never also counted as conditional.
-    return (fired, announce, remit, chapter, version,
+    return (fired, announce, remit, chapter, version, channel,
             conditional and not fired, unbound)
 
 
@@ -662,11 +670,12 @@ def tally(paths):
     """
     t = dict(total=len(paths), fired=0, announce=0, remit=0, chapter=0,
              f_announce=0, f_remit=0, f_chapter=0,
-             versions={}, no_version=0, conditional=0, unbound_line=0,
+             versions={}, no_version=0, channels={}, no_channel=0,
+             conditional=0, unbound_line=0,
              outcomes={d: dict(sessions=0, grounded=0, unbound=0, silent=0)
                        for d in DELIVERY_PATHS})
     for p in paths:
-        (fired, announce, remit, chapter, version, conditional,
+        (fired, announce, remit, chapter, version, channel, conditional,
          unbound) = scan(p)
         if announce:
             outcome = "grounded"
@@ -700,6 +709,10 @@ def tally(paths):
             t["no_version"] += 1
         else:
             t["versions"][version] = t["versions"].get(version, 0) + 1
+        if channel is None:
+            t["no_channel"] += 1
+        else:
+            t["channels"][channel] = t["channels"].get(channel, 0) + 1
     return t
 
 
@@ -709,6 +722,13 @@ def versions_line(t):
              for v, n in sorted(t["versions"].items(), reverse=True)]
     if t["no_version"]:
         parts.append("no version stamp (%d)" % t["no_version"])
+    return ", ".join(parts) if parts else "none"
+
+
+def channels_line(t):
+    parts = ["%s (%d)" % (c, n) for c, n in sorted(t["channels"].items())]
+    if t["no_channel"]:
+        parts.append("no channel stamp (%d)" % t["no_channel"])
     return ", ".join(parts) if parts else "none"
 
 
@@ -773,6 +793,8 @@ if want_json:
         # stamp emits nothing, which is precisely the #122 failure.
         "plugin_versions_seen": main["versions"],
         "sessions_without_plugin_version": main["no_version"],
+        "plugin_channels_seen": main["channels"],
+        "sessions_without_plugin_channel": main["no_channel"],
         "resolve_announce": {
             "count": n_announce,
             "rate_of_sessions": rate(n_announce, total),
@@ -810,6 +832,8 @@ if want_json:
             "unbound_line": selfies["unbound_line"],
             "plugin_versions_seen": selfies["versions"],
             "sessions_without_plugin_version": selfies["no_version"],
+            "plugin_channels_seen": selfies["channels"],
+            "sessions_without_plugin_channel": selfies["no_channel"],
         },
     }, indent=2))
     sys.exit(0)
@@ -830,6 +854,7 @@ out.append("  conditional form in: %d session(s)  (%s)"
 # Which version actually ran. Skew between this and the released version is the
 # #122 root cause; naming it here turns that diagnosis into a glance.
 out.append("  plugin versions seen: %s" % versions_line(main))
+out.append("  plugin channels seen: %s" % channels_line(main))
 out.append("  %s" % baseline)
 out.append("")
 out.append("  %-22s %6s   %-13s %s"
@@ -869,6 +894,7 @@ if selfies["total"]:
     out.append("    remit-crossing %d   chapter-mark %d   unbound %d"
                % (selfies["remit"], selfies["chapter"], self_unbound))
     out.append("    plugin versions seen: %s" % versions_line(selfies))
+    out.append("    plugin channels seen: %s" % channels_line(selfies))
     out.append("    Read as corroboration, not as the experiment's result:"
                " these sessions work on the directive itself.")
 print("\n".join(out))

@@ -343,6 +343,62 @@ out="$(cd "$TMP" && HOLACRACY_GROUNDING_DIRECTIVE=off HOLACRACY_ROUTINE_LEDGER="
 echo "$out" | grep -q "v${expected_version}" \
   || fail "quiet marker does not carry version ${expected_version}"
 
+# G11b. Every stamp names the CHANNEL of the copy that ran, not only its
+#       version (issue #152). A survey of real sessions showed that the
+#       launch surface decides which copy loads: desktop-app sessions load the
+#       app's own copy under local-agent-mode-sessions/.../rpm/, which lags each
+#       update, while the CLI and cloud sessions load the plugin cache. Two
+#       copies can carry different versions at the same moment, so a version
+#       alone cannot say where a stale one came from. The stamp carries a class
+#       and never the raw path: transcripts are shared and paths hold the
+#       user's home directory.
+stamp_line() {  # stdin = hook output; prints the stamp sentence(s) only
+  python3 -c '
+import json, re, sys
+ctx = json.loads(sys.stdin.read())["hookSpecificOutput"]["additionalContext"]
+for m in re.findall(r"_[^_\n]*self-org plugin v[^_\n]*_", ctx):
+    print(m)'
+}
+CH="$TMP/channels"
+mkroot() {  # $1 = plugin root to create; gives it a version.txt
+  mkdir -p "$1" && echo "9.8.7" > "$1/version.txt"
+}
+CACHE_ROOT="$CH/home/.claude/plugins/cache/labs/self-org/9.8.7"
+RPM_ROOT="$CH/AppSupport/Claude/local-agent-mode-sessions/s1/o1/rpm/plugin_01ABC"
+BOTH_ROOT="$CH/home/.claude/plugins/cache/local-agent-mode-sessions/s1/rpm/plugin_02DEF"
+CHECKOUT_ROOT="$CH/src/self-org"
+OTHER_ROOT="$CH/elsewhere/self-org"
+for r in "$CACHE_ROOT" "$RPM_ROOT" "$BOTH_ROOT" "$CHECKOUT_ROOT" "$OTHER_ROOT"; do mkroot "$r"; done
+mkdir -p "$CHECKOUT_ROOT/.git"
+assert_channel() {  # $1 = plugin root, $2 = expected class, $3 = case label
+  local d q c
+  d="$(cd "$TMP" && env -u HOLACRACY_GROUNDING_DIRECTIVE CLAUDE_PLUGIN_ROOT="$1" \
+    HOLACRACY_ROUTINE_LEDGER="$MISSING" bash "$HOOK" | stamp_line)"
+  q="$(cd "$TMP" && HOLACRACY_GROUNDING_DIRECTIVE=off CLAUDE_PLUGIN_ROOT="$1" \
+    HOLACRACY_ROUTINE_LEDGER="$MISSING" bash "$HOOK" | stamp_line)"
+  c="$(cd "$TMP" && env -u HOLACRACY_GROUNDING_DIRECTIVE CLAUDE_PLUGIN_ROOT="$1" \
+    HOLACRACY_GROUNDING_CREDENTIALS_FILE="$TMP/no-such-cred.json" \
+    HOLACRACY_ROUTINE_LEDGER="$MISSING" bash "$HOOK" | stamp_line)"
+  [ "$d" = "_Directive emitted by self-org plugin v9.8.7 ($2)._" ] \
+    || fail "G11b ($3): directive stamp should name channel '$2'; got: $d"
+  [ "$q" = "_self-org plugin v9.8.7 ($2): session-start hook ran; nothing to surface._" ] \
+    || fail "G11b ($3): quiet marker should name channel '$2'; got: $q"
+  case "$c" in *"self-org plugin v9.8.7 ($2)._") ;; \
+    *) fail "G11b ($3): conditional stamp should name channel '$2'; got: $c" ;; esac
+  case "$d$q$c" in *"$CH"*) fail "G11b ($3): a stamp leaked the raw plugin path" ;; esac
+}
+assert_channel "$CACHE_ROOT" "cache" "plugin cache copy"
+assert_channel "$RPM_ROOT" "desktop-app" "desktop app copy"
+assert_channel "$BOTH_ROOT" "desktop-app" "desktop app path wins over a cache-like parent"
+assert_channel "$CHECKOUT_ROOT" "checkout" "git checkout, e.g. --plugin-dir"
+assert_channel "$OTHER_ROOT" "other" "any other location"
+# With CLAUDE_PLUGIN_ROOT unset the hook falls back to its own directory, which
+# in this suite is the repository checkout.
+out="$(cd "$TMP" && env -u HOLACRACY_GROUNDING_DIRECTIVE -u CLAUDE_PLUGIN_ROOT \
+  HOLACRACY_ROUTINE_LEDGER="$MISSING" bash "$HOOK" | stamp_line)"
+[ "$out" = "_Directive emitted by self-org plugin v${expected_version} (checkout)._" ] \
+  || fail "G11b (fallback to the hook's own checkout): got: $out"
+
 # G12. Exclusion regex suppresses the directive (the opt-out scoping decision
 #      from #122). Default stays always-on; this is the named way out.
 out="$(cd "$TMP" && env -u HOLACRACY_GROUNDING_DIRECTIVE \
