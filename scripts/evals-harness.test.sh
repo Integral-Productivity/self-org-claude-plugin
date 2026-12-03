@@ -521,9 +521,11 @@ if python3 "$GEN" "$TMP/typo.json" --stdout >/dev/null 2>&1; then
 fi
 pass
 
-# 4l. set_project_tags replaces the set; update_project merges note/status;
-#     both are logged in order and a later read sees them; get_project is not
-#     logged as a write; the pre-live argument name `tags` is rejected.
+# 4l. set_project_tags replaces the set; update_project merges note/status/
+#     description; both are logged in order and a later read sees them;
+#     get_project is not logged as a write, hides legacy fields unless asked,
+#     and embeds actions on include; the pre-live argument name `tags` is
+#     rejected.
 LOG="$TMP/triage-writes.jsonl"
 rpc() {  # $1 id, $2 tool, $3 JSON arguments
   printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" "$3"
@@ -537,6 +539,8 @@ rpc() {  # $1 id, $2 tool, $3 JSON arguments
   rpc 6 glassfrog_update_project "{\"project_id\":\"$PRICING\",\"status\":\"archived\"}"
   rpc 7 glassfrog_get_project "{\"project_id\":\"$PRICING\"}"
   rpc 8 glassfrog_set_project_tags "{\"project_id\":\"$SHEET\",\"tags\":[\"ready-for-agent\"]}"
+  rpc 9 glassfrog_update_project "{\"project_id\":\"$PRICING\",\"description\":\"Published the pricing page\\n\\nDoD: live\"}"
+  rpc 10 glassfrog_get_project "{\"project_id\":\"$PRICING\",\"include\":[\"actions\"],\"include_legacy_id\":true}"
 } | STUB_FIXTURE="$TRIAGE" stub_call "$LOG" > "$TMP/triage-out.jsonl"
 python3 - "$TMP/triage-out.jsonl" "$LOG" <<'PY' || fail "set_project_tags/update_project do not model the live semantics"
 import json, sys
@@ -548,10 +552,16 @@ assert r[3]["data"]["note"] == "Shipped." and r[3]["data"]["status"] == "current
 assert r[4]["data"]["status"] == "completed" and r[4]["data"]["note"] == "Shipped.", r[4]
 assert r[6]["data"]["note"] == "Shipped." and r[6]["data"]["status"] == "archived", r[6]
 assert r[7]["error"]["status"] == 400, r[7]
+assert "web_url" not in r[0]["data"] and "actions" not in r[0]["data"], r[0]
+assert r[8]["data"]["description"].endswith("DoD: live"), r[8]
+assert r[8]["data"]["note"] == "Shipped." and r[8]["data"]["status"] == "archived", r[8]
+assert r[9]["data"]["web_url"] and isinstance(r[9]["data"]["actions"], list), r[9]
+assert r[9]["data"]["description"].endswith("DoD: live"), r[9]
 log = [json.loads(l) for l in open(sys.argv[2])]
 tools = [e["tool"] for e in log]
 assert "glassfrog_get_project" not in tools, tools
 assert tools[:5] == ["glassfrog_set_project_tags"] * 2 + ["glassfrog_update_project"] * 3, tools
+assert tools[-1] == "glassfrog_update_project" and "description" in log[-1]["args"], log[-1]
 assert log[0]["args"]["tag_names"] == ["budget-q4", "ready-for-agent"], log[0]
 PY
 pass
@@ -564,8 +574,10 @@ st=tools['glassfrog_set_project_tags']
 assert st['properties']['tag_names']['type']=='array' and 'tags' not in st['properties'], st
 assert set(st['required'])=={'project_id','tag_names'}, st
 up=tools['glassfrog_update_project']['properties']
-assert {'project_id','note','status'} <= set(up), up
-assert tools['glassfrog_get_project']['required']==['project_id'], tools['glassfrog_get_project']" \
+assert {'project_id','note','description','status'} <= set(up), up
+gp=tools['glassfrog_get_project']
+assert gp['required']==['project_id'], gp
+assert gp['properties']['include']['items']['enum']==['actions'] and 'include_legacy_id' in gp['properties'], gp" \
   || fail "tools/list does not advertise the project triage tools"
 pass
 

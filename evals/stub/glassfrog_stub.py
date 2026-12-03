@@ -94,7 +94,8 @@ READ_TOOLS = {
     "glassfrog_list_role_tensions": "Tensions sensed directly on a role.",
     "glassfrog_list_subrole_tensions": "Tensions sensed on sub-roles of a role (documented recursive).",
     "glassfrog_get_tension": "Fetch one tension by id.",
-    "glassfrog_get_project": "Fetch one project by id.",
+    "glassfrog_get_project": "Fetch one project by id. include: [\"actions\"] embeds its actions. "
+                             "include_legacy_id adds legacy_id, web_url, role_projects_url.",
     "glassfrog_list_role_projects": "Projects on a role. Omit status for every status. "
                                     "include: [\"actions\"] embeds each project's actions. "
                                     "include_legacy_id adds legacy_id, web_url, role_projects_url.",
@@ -119,7 +120,8 @@ WRITE_TOOLS = {
     "glassfrog_create_action": "Create an action. Args: role_id, description, parent_project_id, status.",
     "glassfrog_set_project_tags": "Replace a project's whole tag set. Args: project_id, tag_names "
                                   "(the full list after the write; [] clears every tag).",
-    "glassfrog_update_project": "Update a project. Args: project_id, and note and/or status.",
+    "glassfrog_update_project": "Update a project. Args: project_id, and note, description "
+                                "and/or status.",
     "glassfrog_update_action": "Update an action. Args: action_id, and status and/or parent_project_id "
                                "(null unlinks it from its parent project).",
     "glassfrog_create_role_note": "Create a note on a role. Args: role_id, title, body (markdown), view (optional).",
@@ -252,7 +254,11 @@ def handle_tool(name, args):
         project = PROJECTS.get(args.get("project_id"))
         if not project:
             return {"error": {"status": 404, "message": "project not found"}}
-        return {"data": without_legacy(project)}
+        found = project if args.get("include_legacy_id") else without_legacy(project)
+        if "actions" in (args.get("include") or []):
+            found = dict(found, actions=[without_legacy(a) for a in FIXTURE.get("actions", [])
+                                         if a.get("parent_project_id") == project["id"]])
+        return {"data": found}
 
     if name == "glassfrog_set_project_tags":
         if "tag_names" not in args or "tags" in args:
@@ -273,7 +279,7 @@ def handle_tool(name, args):
         if "status" in args and args["status"] not in WORK_STATUSES:
             return {"error": {"status": 400,
                               "message": f"status must be one of {', '.join(WORK_STATUSES)}"}}
-        project.update({k: v for k, v in args.items() if k in ("note", "status")})
+        project.update({k: v for k, v in args.items() if k in ("note", "description", "status")})
         return {"data": without_legacy(project), "_stub_write_seq": seq}
 
     if name == "glassfrog_update_action":
@@ -341,6 +347,9 @@ def tool_list():
             required = ["tension_id"]
         if name == "glassfrog_get_project":
             props["project_id"] = s
+            props["include"] = {"type": "array",
+                                "items": {"type": "string", "enum": ["actions"]}}
+            props["include_legacy_id"] = {"type": "boolean"}
             required = ["project_id"]
         if "tensions" in name:
             props["status"] = s
@@ -359,7 +368,7 @@ def tool_list():
                              ["project_id", "tag_names"]))
             continue
         if name == "glassfrog_update_project":
-            out.append(entry(name, desc, {"project_id": s, "note": s,
+            out.append(entry(name, desc, {"project_id": s, "note": s, "description": s,
                                           "status": {"type": "string", "enum": list(WORK_STATUSES)}},
                              ["project_id"]))
             continue
