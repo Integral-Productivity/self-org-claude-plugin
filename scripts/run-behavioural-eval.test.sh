@@ -193,6 +193,8 @@ if "--json-schema" not in argv:
     # A CLI too old (or too new) to report where its plugins came from.
     if os.environ.get("FAKE_NO_PLUGINS_FIELD"):
         del init["plugins"]
+    if os.environ.get("FAKE_NO_SESSION_ID"):
+        del init["session_id"]
     if not os.environ.get("FAKE_NO_INIT"):
         print(json.dumps(init))
 
@@ -325,11 +327,16 @@ if os.environ.get("FAKE_USAGE_MISMATCH"):
 if os.environ.get("FAKE_AUX_MODEL_FIRST"):
     model_usage = {"fake-auxiliary-model": {"inputTokens": 5}, **model_usage}
 
-print(json.dumps({"type": "result", "is_error": False, "session_id": SESSION_ID,
-                  "result": leg.get("final", "done"),
-                  "modelUsage": model_usage,
-                  "total_cost_usd": 0.01,
-                  "usage": usage}))
+result = {"type": "result", "is_error": False, "session_id": SESSION_ID,
+          "result": leg.get("final", "done"),
+          "modelUsage": model_usage,
+          "total_cost_usd": 0.01,
+          "usage": usage}
+# A session that completes and reports usage but names no session to resume,
+# so a follow-up turn has nothing to send it to (#273).
+if os.environ.get("FAKE_NO_SESSION_ID"):
+    del result["session_id"]
+print(json.dumps(result))
 PY
 chmod +x "$TMP/fake-claude.py"
 
@@ -353,7 +360,8 @@ FAKE_NO_VERSION FAKE_VERSION_NONZERO FAKE_SPLIT_MODEL FAKE_CLAUDE_DIE \
 FAKE_RESUME_FAIL FAKE_NO_SKILL_TOOL FAKE_PLUGIN_NOT_LOADED FAKE_PLUGIN_LEAK \
 FAKE_NO_INIT FAKE_CLAUDE_AUTH_FAIL FAKE_GRADER_DIE FAKE_READ_PATH \
 FAKE_EXOTIC_USAGE FAKE_MULTI_MODEL FAKE_USAGE_MISMATCH FAKE_AUX_MODEL_FIRST \
-FAKE_ORG_SYNC FAKE_ORG_SYNC_FORCED FAKE_SYNC_FILES_ONLY FAKE_NO_PLUGINS_FIELD"
+FAKE_ORG_SYNC FAKE_ORG_SYNC_FORCED FAKE_SYNC_FILES_ONLY FAKE_NO_PLUGINS_FIELD \
+FAKE_NO_SESSION_ID"
 
 # A logging variant used only by § 14 (the cache index). It records every
 # invocation's argv to $CACHE_INVOKE_LOG before delegating to the same fake
@@ -1133,6 +1141,23 @@ pass
 exec_cost "$RUNNER" "$TMP/out-eauth" "$TMP/case/evals.json" FAKE_CLAUDE_AUTH_FAIL=1
 [ "$(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")" = "failed True True" ] \
   || fail "a result event with no usage was not recorded as failed: $(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")"
+pass
+
+# Never launched: the session sandbox would land inside the checkout, so the
+# runner refuses before starting the CLI. An unmodified copy of the runner in
+# its own root makes that root REPO; TMPDIR inside it puts mkdtemp there.
+MUT_SANDBOX="$(new_mut_root sandbox)"
+cp "$RUNNER" "$MUT_SANDBOX/scripts/run-behavioural-eval.py"
+mkdir -p "$MUT_SANDBOX/tmp"
+exec_cost "$MUT_SANDBOX/scripts/run-behavioural-eval.py" "$TMP/out-esandbox" \
+  "$TMP/case/evals.json" TMPDIR="$(cd "$MUT_SANDBOX/tmp" && pwd -P)"
+python3 -c "
+import json
+g=json.load(open('$TMP/out-esandbox/eval-case-0/with_skill/run-1/grading.json'))
+assert 'inside the checkout' in (g['execution_error'] or ''), g['execution_error']" \
+  || fail "the TMPDIR lever did not reach the sandbox refusal, so the next assertion proves nothing"
+[ "$(exec_status "$TMP/out-esandbox/eval-case-0/with_skill/run-1")" = "not_invoked True True" ] \
+  || fail "an executor refused for a sandbox inside the checkout was not recorded as not_invoked: $(exec_status "$TMP/out-esandbox/eval-case-0/with_skill/run-1")"
 pass
 
 # The grader's never-launched path. subprocess.run raises OSError before any
@@ -3021,6 +3046,24 @@ e=c['passes']['executor']
 assert e['status'] == 'failed', e
 assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 360, e
 " || fail "17g': a later turn without usage did not leave the pass failed with the earlier turn's usage kept"
+pass
+
+# 17g''. A follow-up turn that cannot be sent (#273). Turn 0 completed with
+#        usage but named no session, so the runner stops before turn 1 and
+#        launches nothing more. Every launched turn was measured: `ok`, with
+#        turn 0's usage kept, and the run still carries its error.
+fu_run "$RUNNER" "$TMP/out-fu-nosid" FAKE_NO_SESSION_ID=1
+fu_field "$TMP/out-fu-nosid" with_skill "g['execution_error']" | grep -q "could not be sent" \
+  || fail "17g'': a turn 0 without session_id did not stop the follow-up: $(fu_field "$TMP/out-fu-nosid" with_skill "g['execution_error']")"
+[ "$(grep -c -- '--resume' "$TMP/fu-invoke.log")" = "0" ] \
+  || fail "17g'': the runner sent a follow-up turn with no session to resume"
+python3 -c "
+import json
+c=json.load(open('$TMP/out-fu-nosid/eval-case-followup-0/with_skill/run-1/cost.json'))
+e=c['passes']['executor']
+assert e['status'] == 'ok', e
+assert e['usage'] is not None and e['usage']['cache_read_input_tokens'] == 360, e
+" || fail "17g'': a follow-up that could not be sent did not leave the pass ok with turn 0's usage kept"
 pass
 
 # 17h. MUTATION: a runner that ignores the case's turns must fail 17a. Without
