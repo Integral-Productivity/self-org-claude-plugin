@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideation: empty projects in the project sweep</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#57606a;--card:#ffffff;--line:#d8dee4;--tint:#eef4ff;--tintfg:#0b4fb3;--warn:#fff4e5;--warnfg:#8a4b00;--ok:#eaf7ee;--okfg:#1a6b34}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#e6e8eb;--muted:#a3abb5;--card:#1f2228;--line:#363b44;--tint:#1d2a40;--tintfg:#9cc3ff;--warn:#3a2a14;--warnfg:#ffcf8a;--ok:#16301f;--okfg:#8fe0a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
+h1{font-size:1.9rem;line-height:1.25;margin:.2rem 0 .4rem}
+h2{font-size:1.35rem;margin:2.4rem 0 .8rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
+h3{font-size:1.1rem;margin:0 0 .5rem}
+.eyebrow{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+.focus{color:var(--muted)}
+details.meta{margin:1rem 0;color:var(--muted);font-size:.9rem}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.5rem 0}
+dl.kv dt{font-weight:600}
+dl.kv dd{margin:0}
+article.idea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:1rem 0}
+article.idea dl{display:grid;grid-template-columns:max-content 1fr;gap:.35rem .9rem;margin:.6rem 0 0}
+article.idea dt{font-weight:600;color:var(--muted)}
+article.idea dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.2rem 0 .4rem}
+.chip{font-size:.8rem;padding:.1rem .55rem;border-radius:999px;background:var(--tint);color:var(--tintfg)}
+.chip.ok{background:var(--ok);color:var(--okfg)}
+.chip.warn{background:var(--warn);color:var(--warnfg)}
+code{font-size:.88em;background:var(--tint);color:var(--fg);padding:.05rem .3rem;border-radius:4px}
+.callout{background:var(--warn);color:var(--warnfg);border-radius:8px;padding:.7rem .9rem;margin:1rem 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{background:var(--tint)}
+nav.jump ol{margin:.3rem 0 0;padding-left:1.4rem}
+figure{margin:1rem 0}
+figcaption{color:var(--muted);font-size:.85rem}
+svg text{fill:var(--fg);font:13px -apple-system,Segoe UI,Roboto,sans-serif}
+svg .box{fill:var(--card);stroke:var(--line)}
+svg .hot{fill:var(--warn);stroke:var(--line)}
+svg .good{fill:var(--ok);stroke:var(--line)}
+svg .arrow{stroke:var(--muted);fill:none;stroke-width:1.5}
+footer.composition-signal{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:.8rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Ideation</div>
+<h1>Ideation: empty projects in the project sweep</h1>
+<p><time datetime="2026-12-02">2026-12-02</time> · <span class="focus">Focus: how <code>/self-org:project-sweep</code> handles a project that has only a title (no note, no DoD, no actions)</span></p>
+</header>
+<details class="meta"><summary>Document metadata</summary>
+<dl class="kv"><dt>date</dt><dd>2026-12-02</dd><dt>topic</dt><dd>sweep-empty-project</dd><dt>focus</dt><dd>project-sweep handling of a title-only project</dd><dt>mode</dt><dd>repo-grounded</dd></dl>
+</details>
+
+<section id="grounding-context">
+<h2>Grounding Context</h2>
+<h3>Codebase Context</h3>
+<p><strong>The field run.</strong> A sweep's first finding was a project with only a title. The sweep called it <code>stale</code>, recommended <code>[a] archive</code>, and offered <code>[u] unstick</code>, <code>[d] defer</code> and <code>[q] quit</code>. It showed no link, so the user had to search GlassFrog by hand, where they found the project was empty. The user wanted four things: a link to the project; a card that summarizes its metadata (the note at minimum) with an open-in-GlassFrog link; a heads-up that the project is empty; and an easy option to elaborate it, by hand or through an AI-facilitated interview.</p>
+<ul>
+<li><code>commands/project-sweep.md</code>: <code>stale</code> is "a <code>current</code> project with zero attached actions" (line 34). Age only corroborates (line 35). The finding block names the project as <code>(proj_xxx, owned by [Role] of [Circle])</code> with a description excerpt and no link (line 52). The list call does not pass <code>include_legacy_id</code>. The conservative bias says "When a <code>stale</code> verdict is thin ... lean toward recommending <code>[u]</code> or <code>[d]</code> over <code>[a]</code>" (line 107). The sweep "does not edit project descriptions" and is "lifecycle-only" (line 115). It archives on confirm, while <code>/self-org:project-review</code> refuses <code>update_project</code> "to protect the role-filler's authorship of their own project wording" (line 123).</li>
+<li><code>skills/shared/glassfrog-id-and-url-resolution.md</code>: <code>include_legacy_id: true</code> returns <code>web_url</code>, and the flag is accepted by <code>glassfrog_list_role_projects</code> and <code>glassfrog_get_project</code>. Never construct a URL. The Official MCP returns no links.</li>
+<li><code>skills/shared/project-well-formedness.md</code>: Family A (A1 outcome-framed, A2 next action, A3 owner, A4 DoD legible, with a trailing <code>DoD:</code> line). It reserves <code>stale</code>, <code>blocked</code> and <code>ready-to-close</code> for the sweep.</li>
+<li><code>skills/shared/project-capture-flow.md</code>: Step 3 elicits a thin project, Step 4 teaches Family A, Step 6 is one confirmation, Step 7 writes. Its entry table already lists "Stalled-project sweep (#76) — (future)" as a caller.</li>
+<li><code>agents/project-capture.md</code>: the capture subagent. It says not to "review, reframe, archive, or re-own existing projects", so an existing-project mode would amend that line.</li>
+<li><code>skills/shared/decision-keys.md</code>: one meaning per key; a new action gets a new key and a table row (lint check 15). <code>[e]</code> already means "change the shown draft". <code>[t]</code> already hands a finding to <code>tension-capture</code>; <code>[w]</code> writes the shown draft (never <code>archived</code> or <code>completed</code>).</li>
+<li><code>CLAUDE.md</code>: GlassFrog-writing commands are user-only (#464). A walk may dispatch a subagent (<code>tension-capture</code>, <code>project-capture</code>) but never start another user-only command.</li>
+<li><code>glassfrog_update_project</code> (GlassFrog Extended) accepts <code>note</code>, <code>description</code>, <code>link</code> and <code>status</code>; omitted fields are left unchanged (checked in the server source, <code>src/tools/projects.ts</code>).</li>
+<li>Related open issue: #564, a one-line well-formedness ("Form") line and <code>[r]</code> on flagged projects.</li>
+</ul>
+</section>
+
+<section id="topic-axes">
+<h2>Topic Axes</h2>
+<ol>
+<li>Finding presentation and link</li>
+<li>Metadata card content</li>
+<li>Empty detection, heads-up and verdict</li>
+<li>Elaboration path (by hand or AI interview)</li>
+<li>Write authority and reuse</li>
+</ol>
+</section>
+
+<section id="ranked-ideas">
+<h2>Ranked Ideas</h2>
+<nav class="jump" aria-label="Ranked ideas"><ol>
+<li><a href="#i1">Every finding carries its GlassFrog link</a></li>
+<li><a href="#i2">A fixed project card that prints blanks as "none"</a></li>
+<li><a href="#i3">An "empty" signal that flips the default away from archive</a></li>
+<li><a href="#i4">An interview key that runs the capture flow on an existing project</a></li>
+<li><a href="#i5">An ADR: the sweep may fill an empty note, never edit existing words</a></li>
+<li><a href="#i6">A manual path that ends in a re-check, not a defer</a></li>
+<li><a href="#i7">A placeholder ladder: ask for sources first, then someday, tension or archive</a></li>
+</ol></nav>
+
+<figure>
+<div class="wrap">
+<svg viewBox="0 0 680 250" width="680" height="250" role="img" aria-labelledby="figt">
+<title id="figt">Today versus proposed handling of a title-only project</title>
+<text x="20" y="22" font-weight="600">Today</text>
+<rect class="box" x="20" y="34" width="190" height="56" rx="8"/><text x="34" y="58">Title only, 0 actions</text><text x="34" y="78">no link shown</text>
+<path class="arrow" d="M210 62 H262"/><path class="arrow" d="M254 56 L262 62 L254 68"/>
+<rect class="box" x="262" y="34" width="150" height="56" rx="8"/><text x="276" y="58">Verdict: stale</text><text x="276" y="78">(same as decay)</text>
+<path class="arrow" d="M412 62 H464"/><path class="arrow" d="M456 56 L464 62 L456 68"/>
+<rect class="hot" x="464" y="34" width="196" height="56" rx="8"/><text x="478" y="58">Recommended: [a] archive</text><text x="478" y="78">of content never seen</text>
+<text x="20" y="132" font-weight="600">Proposed</text>
+<rect class="box" x="20" y="144" width="190" height="80" rx="8"/><text x="34" y="166">Card + link</text><text x="34" y="186">Note: none · DoD: none</text><text x="34" y="206">Actions: 0</text>
+<path class="arrow" d="M210 184 H262"/><path class="arrow" d="M254 178 L262 184 L254 190"/>
+<rect class="box" x="262" y="144" width="150" height="80" rx="8"/><text x="276" y="166">Heads-up:</text><text x="276" y="186">"only a title"</text><text x="276" y="206">signal: empty</text>
+<path class="arrow" d="M412 184 H464"/><path class="arrow" d="M456 178 L464 184 L456 190"/>
+<rect class="good" x="464" y="144" width="196" height="80" rx="8"/><text x="478" y="166">Recommended: interview</text><text x="478" y="186">Also: write it myself,</text><text x="478" y="206">someday, archive</text>
+</svg>
+</div>
+<figcaption>Today the sweep cannot see that a project is empty, so it treats it as decay. The proposed card shows the blanks, the signal names them, and the default moves to elaboration. The prose in ideas 1 to 4 carries the full detail.</figcaption>
+</figure>
+
+<article class="idea" id="i1">
+<h3>1. Every finding carries its GlassFrog link</h3>
+<div class="chips"><span class="chip">Axis 1</span><span class="chip ok">Confidence 90%</span><span class="chip">Complexity Low</span></div>
+<p>Pass <code>include_legacy_id: true</code> on the <code>list_role_projects</code> call the sweep already makes, and print the returned <code>web_url</code> verbatim as the first line of every finding block (stale, blocked, ready to close). On a connector that returns no link, the line says "no link on this connector; search GlassFrog for '&lt;title&gt;'" instead of leaving a gap. If the list payload ever stops carrying the URL, fall back to one <code>get_project(id, include_legacy_id: true)</code> read for each flagged project only. Write it as a shared "finding header" fragment so triage, review and close can use the same line.</p>
+<dl>
+<dt>Basis</dt><dd>direct: <code>commands/project-sweep.md:52</code> shows only <code>(proj_xxx, owned by [Role] of [Circle])</code>; <code>skills/shared/glassfrog-id-and-url-resolution.md:24</code>: "Hand the user the returned <code>web_url</code> verbatim; never construct a URL", and the flag is accepted by <code>glassfrog_list_role_projects</code>. Raised by all five idea agents.</dd>
+<dt>Rationale</dt><dd>It removes the step that cost the user the most time (finding the project by hand), for every verdict, with no new read.</dd>
+<dt>Downsides</dt><dd>The flag is transitional (the same file says so), so the fallback line matters. A larger list payload on roles with many projects.</dd>
+</dl>
+</article>
+
+<article class="idea" id="i2">
+<h3>2. A fixed project card that prints blanks as "none"</h3>
+<div class="chips"><span class="chip">Axis 2</span><span class="chip ok">Confidence 85%</span><span class="chip">Complexity Low</span></div>
+<p>Replace the one-line excerpt with a short card that always has the same rows: Title, Status, Owner (role of circle), Created and age, Note (first 3 lines), DoD line, Actions (open / completed), Link. A missing value prints as "none", so an empty project looks empty at a glance, without new detection logic. The card is also where #564's Form line goes, so the sweep gets one card, not a card plus a second line. Optional row: the titles of the role's other current projects (already loaded), so a duplicate or superseded project is visible in the card.</p>
+<dl>
+<dt>Basis</dt><dd>direct: <code>commands/project-sweep.md:52</code> shows only "[description excerpt]"; the rubric's DoD-as-body convention gives the DoD row a defined place to look; the list call already returns actions inline. external: an emergency triage chart prints every vital, and a blank row is itself a warning.</dd>
+<dt>Rationale</dt><dd>Covers wants 2 and 3 together: the heads-up comes from the shape of the card. It lets the user decide without opening GlassFrog.</dd>
+<dt>Downsides</dt><dd>Needs a check that the list payload returns <code>note</code>; if not, the card needs the per-item <code>get_project</code> read from idea 1. Longer findings on a long walk.</dd>
+</dl>
+</article>
+
+<article class="idea" id="i3">
+<h3>3. An "empty" signal that flips the default away from archive</h3>
+<div class="chips"><span class="chip">Axis 3</span><span class="chip ok">Confidence 80%</span><span class="chip">Complexity Low–Medium</span></div>
+<p>Define <em>empty</em> as: no note, no <code>DoD:</code> line, no description beyond the title, and zero actions. When it fires, the finding opens with one plain line: "This project has only a title: no note, no done-definition, no actions." The recommended key becomes the interview key (idea 4). <code>[u] unstick</code> is not recommended, because a next action drafted from a title alone is a guess about the outcome. <code>[a] archive</code> stays available under "More options". Precedence: ready to close, then empty, then stale. Open design choice for the brainstorm: keep <code>empty</code> as a <em>signal</em> inside <code>stale</code> (no rubric change) or make it a fourth reserved verdict (rubric edit plus lint check 11).</p>
+<dl>
+<dt>Basis</dt><dd>direct: <code>commands/project-sweep.md:34</code> makes zero actions alone the trigger, so an empty project looks the same as an abandoned one; line 107 already leans away from <code>[a]</code> when a verdict is thin; line 93 drafts a next action so the user "confirms a concrete step rather than a blank promise".</dd>
+<dt>Rationale</dt><dd>This is the root cause of the field run: the sweep recommended retiring something it could not judge. An empty project is the thinnest stale verdict there is, and today it gets no special handling.</dd>
+<dt>Downsides</dt><dd>A new branch in the recommendation logic needs an eval case. The verdict-versus-signal choice touches the rubric's reserved list.</dd>
+</dl>
+</article>
+
+<article class="idea" id="i4">
+<h3>4. An interview key that runs the capture flow on an existing project</h3>
+<div class="chips"><span class="chip">Axis 4</span><span class="chip warn">Confidence 70%</span><span class="chip">Complexity Medium</span></div>
+<p>Add a new key, for example <code>[i] interview</code>, with a row in <code>decision-keys.md</code>. It dispatches the existing <code>project-capture</code> subagent in a "complete an existing project" mode, seeded with the title, id, owner role and the role's purpose. The interview asks the Family A questions in rubric order: what is true when this is done (A1), how would someone else know it is done (A4, becomes the <code>DoD:</code> line), what is the first physical step (A2), is this still the right role (A3). It ends in one draft and one confirmation. Then it writes the note (idea 5) and the first action with <code>create_action</code>, and the sweep moves on. In an unattended run, the routine can draft a labelled guess so the live interview starts as "confirm or correct".</p>
+<dl>
+<dt>Basis</dt><dd>direct: <code>skills/shared/project-capture-flow.md:60</code> "Step 3 -- Elicit the project (if starting thin)" and <code>:75</code> "Step 4 -- Soft-gate on rubric Family A"; the flow's entry table already plans a sweep caller; <code>CLAUDE.md</code> allows a walk to dispatch <code>project-capture</code>; <code>[t]</code> to <code>tension-capture</code> is the same pattern.</dd>
+<dt>Rationale</dt><dd>Want 4, with no new interview engine: "elaborated" means the same thing as "well-formed at intake", so no second rubric copy can drift.</dd>
+<dt>Downsides</dt><dd>Amends the subagent's "do not touch existing projects" line. Depends on idea 5 for the write rule. A new key needs lint and an eval.</dd>
+</dl>
+</article>
+
+<article class="idea" id="i5">
+<h3>5. An ADR: the sweep may fill an empty note, never edit existing words</h3>
+<div class="chips"><span class="chip">Axis 5</span><span class="chip warn">Confidence 70%</span><span class="chip">Complexity Low</span></div>
+<p>Record a narrow rule. The elaborate path may call <code>update_project</code> on the <code>note</code> field only when the note is empty, only with a draft the user confirmed, and never on the title or description. The reason: project-review's refusal protects the role-filler's authorship of their wording, and an empty note has no wording to protect; in an interview the role-filler composes or confirms every sentence. The alternative for the same ADR to weigh: a separate user-only command, <code>/self-org:elaborate-project</code>, named by the sweep the way <code>[f]</code> names close-project. That keeps the sweep lifecycle-only, at the cost of one more command to type.</p>
+<dl>
+<dt>Basis</dt><dd>direct: <code>commands/project-sweep.md:115</code> "does not edit project descriptions" and <code>:123</code> "to protect the role-filler's authorship of their own project wording"; <code>glassfrog_update_project</code> accepts <code>note</code> and leaves omitted fields unchanged (server source).</dd>
+<dt>Rationale</dt><dd>Without it, an interview key either breaks a recorded boundary or ends as a draft the user must paste by hand, which is the friction reported. The "empty note only" condition is testable in the eval stub.</dd>
+<dt>Downsides</dt><dd>A new carve-out next to a "do not reconcile" paragraph needs careful wording. In a circle-scope sweep the sweeper may not fill the owning role; the rule should offer the interview only to the role-filler and route other cases (idea 7).</dd>
+</dl>
+</article>
+
+<article class="idea" id="i6">
+<h3>6. A manual path that ends in a re-check, not a defer</h3>
+<div class="chips"><span class="chip">Axis 4</span><span class="chip ok">Confidence 75%</span><span class="chip">Complexity Low</span></div>
+<p>A "write it myself" option shows the link and a paste-ready scaffold seeded with the title (one-line outcome, a <code>DoD:</code> line, a first action), then holds the item open. When the user says done, the sweep reads that one project again with <code>get_project</code> and gives a new verdict on the spot. Claude writes nothing. If the user does not come back, the item counts as deferred.</p>
+<dl>
+<dt>Basis</dt><dd>direct: the capture flow's offline fallback already produces "a plain-text draft ... formatted for manual entry into the GlassFrog UI"; <code>glassfrog_get_project</code> is a read tool in <code>evals/glassfrog-tools.tsv</code>. reasoned: the manual branch of want 4 needs more than a link to be useful.</dd>
+<dt>Rationale</dt><dd>The smallest build that meets want 4 with no new write authority, and the path for users who prefer GlassFrog's own editor.</dd>
+<dt>Downsides</dt><dd>A held item makes the walk wait on the user. One extra read per manual item.</dd>
+</dl>
+</article>
+
+<article class="idea" id="i7">
+<h3>7. A placeholder ladder: ask for sources first, then someday, tension or archive</h3>
+<div class="chips"><span class="chip">Axis 3</span><span class="chip warn">Confidence 60%</span><span class="chip">Complexity Medium</span></div>
+<p>For an empty project, age stands for whether the context behind the title is still at hand. Young and empty: recommend the interview. Old and empty: ask one question first, "Do you have the resources to explain what this was meant to represent?" The question asks for sources (notes, a meeting record, a person who knows), not for memory alone. Yes leads to the interview, seeded with those sources. Vaguely leads to <code>status: someday</code> through the existing <code>[w]</code> key (out of every future sweep, title kept). It was a sensed gap, not a project: <code>[t]</code> routes the title to <code>tension-capture</code>, then archive. No: archive. When the sweeper does not fill the owning role, the option is the project-triage <code>needs-info</code> route, which records a dated question for the owner.</p>
+<dl>
+<dt>Basis</dt><dd>direct: <code>commands/project-sweep.md:35</code> age "never trips stale on its own" and the file says GlassFrog has no last-touched timestamp, so the owner's sources and memory are the best evidence left; the sweep exempts <code>someday</code> projects; <code>[w]</code> and <code>[t]</code> already exist in <code>decision-keys.md</code>; the <code>needs-info</code> route and its movement rule live in <code>project-triage-gates.md</code>.</dd>
+<dt>Rationale</dt><dd>It gives honest dispositions between "write it up now" and "kill it", using keys that already exist, and sends the question to the person who can answer it.</dd>
+<dt>Downsides</dt><dd>More branches in one finding; it needs the picker (Step 3) to stay readable. The age cut-off is a guess until tested on real sweeps.</dd>
+</dl>
+</article>
+</section>
+
+<section id="rejection-summary">
+<h2>Rejection Summary</h2>
+<p class="callout">Critique ran in the orchestrator only. The separate fresh-context verifier was skipped to save agent cost; the idea agents verified their own <code>direct:</code> citations, and the orchestrator re-checked the <code>update_project</code> schema in the server source.</p>
+<div class="wrap"><table>
+<thead><tr><th>#</th><th>Idea</th><th>Reason rejected</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Fetch the link only at presentation time with <code>get_project</code></td><td>Duplicates idea 1; kept there as the fallback, because the list call already accepts the flag.</td></tr>
+<tr><td>2</td><td>"Cannot judge" wording instead of "stale"</td><td>Merged into idea 3 (the heads-up line and the changed caveat).</td></tr>
+<tr><td>3</td><td>Narrow <code>stale</code> to projects with content; send empty ones to project-review only</td><td>Merged into idea 3 as the verdict-versus-signal choice; sending them away alone leaves wants 3 and 4 unmet in the sweep.</td></tr>
+<tr><td>4</td><td>Make project-capture dual-mode (create or complete)</td><td>Duplicates idea 4.</td></tr>
+<tr><td>5</td><td>Elaborate writes only to the note, stamped "elaborated in sweep"</td><td>Merged into idea 5.</td></tr>
+<tr><td>6</td><td>Empty projects go to the project-triage <code>needs-info</code> route</td><td>Merged into idea 7 for the case where the sweeper does not own the role.</td></tr>
+<tr><td>7</td><td>Batch pre-pass: "3 of your 14 projects are title-only" before the walk</td><td>Lower value than the card for the reported case; worth reconsidering only if many empty projects show up in practice.</td></tr>
+<tr><td>8</td><td>Report the filing pattern when most of a role's projects are empty</td><td>Scope overrun: it is about how projects get filed, not how the sweep handles one. Better as a later sensor idea.</td></tr>
+<tr><td>9</td><td>Card shows the role's sibling projects</td><td>Merged into idea 2 as an optional row.</td></tr>
+<tr><td>10</td><td>Role purpose and siblings as recall aids for the interview</td><td>Merged into idea 4's seed.</td></tr>
+<tr><td>11</td><td>Unattended routine drafts a labelled guess</td><td>Merged into idea 4.</td></tr>
+<tr><td>12</td><td>Dated "swept: title only" note line so the next sweep is firmer</td><td>Merged into idea 7's ladder; on its own it writes to a project the user only looked at.</td></tr>
+<tr><td>13</td><td>Separate user-only <code>/self-org:elaborate-project</code> command</td><td>Kept as the alternative inside idea 5's ADR, not a separate survivor.</td></tr>
+<tr><td>14</td><td>Title-only project is a misfiled tension; offer <code>[t]</code></td><td>Merged into idea 7.</td></tr>
+</tbody></table></div>
+</section>
+
+<footer class="composition-signal">Composed 2026-12-02 by ce-ideate from a maintainer's request about a sweep run on a title-only project (related issue #564).</footer>
+</main>
+</body>
+</html>
