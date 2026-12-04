@@ -190,7 +190,7 @@ details{margin:.5rem 0 1rem}
 <p>Each form is also a command that any thread can start, not only a Claude Project: <code>/self-org:advance-project</code> and <code>/self-org:advance-goal</code>. The Project instructions then only name the item and tell the first turn to run the matching command. The commands read first and propose; any write (a progress update, a new project, a new action) waits for the user's confirmation, so both are user-only commands.</p>
 <dl>
 <dt>Axis</dt><dd>1. Declaring the role (also 3. Staying in role)</dd>
-<dt>Basis</dt><dd>direct: ADR-0027 puts the work item first in the resolution order, above a declared role. direct: GlassFrog Extended already reads goals (<code>glassfrog_get_goal</code>, <code>glassfrog_list_goal_targets</code>, <code>glassfrog_list_target_progress</code>, <code>glassfrog_list_goal_progress</code>, <code>glassfrog_list_goal_supporting_projects</code>), so the goal form needs no new server tool. direct: neither "advance" nor "goal" is in <code>evals/command-names.txt</code>, so both names need an ADR-0028 amendment (lint check 18). reasoned: the first test project is named for an outcome, not for a role.</dd>
+<dt>Basis</dt><dd>direct: ADR-0027 puts the work item first in the resolution order, above a declared role. direct: GlassFrog Extended already reads goals (<code>glassfrog_get_goal</code>, <code>glassfrog_list_goal_targets</code>, <code>glassfrog_list_target_progress</code>, <code>glassfrog_list_goal_progress</code>, <code>glassfrog_list_goal_supporting_projects</code>), so the goal form needs no new server tool. direct: neither "advance" nor "goal" is in <code>evals/command-names.txt</code>, so lint check 18 fails both names today. Correction (sequencing run): the file header says to add a word in the same PR as the command that needs it, and to amend ADR-0028 only for a new kind. "advance" is a new verb and "goal" a new item, so the word list changes and ADR-0028 does not. reasoned: the first test project is named for an outcome, not for a role.</dd>
 <dt>Rationale</dt><dd>It gives each thread a purpose and a definition of done, not only a role, and it links Claude work back to the GlassFrog record. The goal form makes the thread start from evidence (target progress) and end with a choice of next step, which is the Practical half of goal work that is easy to skip.</dd>
 <dt>Downsides</dt><dd>When the item closes, the instructions point at a closed item; the doctor (Idea 3) must catch that. A goal with no targets or no progress gives a thin start; the command must say so, not invent a status. Two new commands add a verb and a noun to the vocabulary, which needs an ADR amendment and surface-map rows. Long-lived projects that serve many outcomes fit the role-only form better.</dd>
 <dt>Confidence</dt><dd>60%</dd>
@@ -210,6 +210,46 @@ details{margin:.5rem 0 1rem}
 <dt>Complexity</dt><dd>High</dd>
 </dl>
 </article>
+</section>
+
+<section id="sequencing">
+<h2>Sequencing the Survivors</h2>
+<p>Second ce-ideate run, 2026-12-04: "How might we move forward on the available ideas as a sequenced set?" Five frames (pain, inversion, leverage, analogy, assumption-breaking) produced 35 strategies. After merge and dedupe, 14 remained; 7 survive below. Every frame, without prompting, put a hand-written walking skeleton on the Market Positioning project near the front.</p>
+<h3>Recommended order</h3>
+<div class="scroll"><table>
+<thead><tr><th>Stage</th><th>Work</th><th>Ideas</th><th>Owner</th><th>Gate to the next stage</th></tr></thead>
+<tbody>
+<tr><td>0. Today, no code</td><td>Hand-write a 20-line block in Market Positioning: role line, actor line, work-item line, startup read, announce. Run 3 to 5 threads. Log each friction.</td><td>1, 2, 6 (by hand)</td><td>Kraig</td><td>Role confirmed; 3 clean thread starts; friction log has entries.</td></tr>
+<tr><td>1. One docs PR</td><td>Doctor checks as BDD scenarios in a new issue. Draft ADR "agents take no Individual Initiative" (Proposed). No ADR-0028 change.</td><td>3 (spec), 4 (decision)</td><td>Agent drafts, Kraig decides</td><td>ADR status chosen by Kraig; doctor issue triaged ready-for-agent.</td></tr>
+<tr><td>2. Code slice (lfg)</td><td>One declaration block: #451 work item first, then #339 role, plus the actor line checked with <code>get_me</code>. Doctor v0 reads the block.</td><td>2, 3, 6 (binding)</td><td>Agent</td><td>Market Positioning opens with no role question; doctor green on the live project and on a synthetic twin.</td></tr>
+<tr><td>3. Code slice</td><td>Drafter, built to pass the doctor, with a per-surface character count.</td><td>1</td><td>Agent</td><td>Drafter output passes doctor in an offline test; a mutated file fails it.</td></tr>
+<tr><td>4. Code slice</td><td>Remit guard, human exits (hand off, act as Partner, Individual Initiative with 4.3.1 conditions and 4.3.2 explanation).</td><td>4</td><td>Agent</td><td>Stage 1 ADR is Accepted first.</td></tr>
+<tr><td>5. Code slice</td><td><code>/self-org:advance-project</code> and <code>/self-org:advance-goal</code>, with the two words added to <code>evals/command-names.txt</code> in the same PR.</td><td>6 (commands)</td><td>Agent</td><td>Stage 2 binding used in real sessions for 2 weeks.</td></tr>
+<tr><td>Parked</td><td>Agent path (startSession) and guidance as a GlassFrog Skill, each with a trigger and a delete-by date.</td><td>5, 7</td><td>Kraig</td><td>Trigger fires (a second agent, or a 1-hour spike passes), or the idea is deleted on its date.</td></tr>
+</tbody></table></div>
+<h3>Surviving strategies</h3>
+<ol>
+<li><strong>Walking skeleton on Market Positioning.</strong> Hand-write the block before any code, and let the friction log order stages 2 to 5. Basis: external: walking skeleton; direct: the role mapping is an inference, so the run also confirms it. Risk: one role may not represent the others. Confidence 85%.</li>
+<li><strong>One declaration block, work item first.</strong> Fold #451, #339 and the actor line into one slice, in the ADR-0027 order. Basis: direct: #339 and #451 are ready-for-agent P2 and add lines to the same instructions. Risk: designing the block before Stage 0 shows what a real block needs; so Stage 0 comes first. Confidence 80%.</li>
+<li><strong>Doctor as the executable spec.</strong> Each later slice is "the PR that turns check N green". Basis: external: outside-in BDD; direct: the repo rule that each check gets a mutation case. Risk: the doctor sees only pasted text and live reads, not per-thread connector state. Confidence 75%.</li>
+<li><strong>Decide before building the guard.</strong> The agent-initiative ADR is the only decision that blocks code; command words do not need an ADR. Basis: direct: <code>evals/command-names.txt</code> header. Risk: a decision made before use may change later. Confidence 80%.</li>
+<li><strong>Trust tiers as the gate rule.</strong> Human read-only, then human write, then remit exits, then agent, then shared guidance. Basis: direct: GlassFrog-writing commands are user-only; startSession is agent-only. Risk: the agent tier can wait a long time. Confidence 70%.</li>
+<li><strong>Park with triggers and delete-by dates.</strong> Ideas 5 and 7 leave the work in progress with a written trigger. Basis: external: WIP limits; direct: one agent exists. Risk: the safety value of a parked idea is lost; Idea 4 is therefore not parked. Confidence 75%.</li>
+<li><strong>Time-boxed agent spike as the entry ticket to Idea 5.</strong> One hour with the agent credential as a second connector; record the result in <code>docs/solutions</code>. Basis: direct: startSession returned "Not an agent" on the human connection. Risk: the credential reaches every project because connectors are account-level, so remove the connector after the spike. Confidence 60%.</li>
+</ol>
+<h3>Rejected sequencing strategies</h3>
+<div class="scroll"><table>
+<thead><tr><th>Strategy</th><th>Reason rejected</th></tr></thead>
+<tbody>
+<tr><td>Ship #71 (session log) first</td><td>It delays visible value and can grow into infrastructure the first project does not need. It stays the unlock for #452 to #454.</td></tr>
+<tr><td>GlassFrog Skill (Idea 7) first</td><td>A role-linked Skill may not reach a human session, because startSession is agent-only. Parked with a trigger.</td></tr>
+<tr><td>Agent onboarding (Claudia) first</td><td>It skips the acceptance case Kraig named.</td></tr>
+<tr><td>Fixed release train (1.19, 1.20, 1.21)</td><td>Fixed release contents force scope before evidence. release-please releases each <code>feat:</code> merge anyway.</td></tr>
+<tr><td>File all 7 ideas as issues at once</td><td>Seven issues read as seven commitments. File each issue when its stage starts.</td></tr>
+<tr><td>One idea per release, ordered by reversibility</td><td>Merged into the trust tiers.</td></tr>
+<tr><td>Three hand-written projects before code</td><td>Merged into the walking skeleton as an option if Market Positioning alone is not enough evidence.</td></tr>
+</tbody></table></div>
+<p class="callout">Critique ran in this session without a separate fresh-context verifier, to keep cost low. Web research was skipped; the strategies lean on known practice (walking skeleton, BDD, WIP limits).</p>
 </section>
 
 <section id="rejection-summary">
@@ -233,7 +273,7 @@ details{margin:.5rem 0 1rem}
 </tbody></table></div>
 </section>
 
-<footer class="composition-signal">Composed 2026-12-04T17:43Z, revised 2026-12-04T18:00Z (Individual Initiative) and 2026-12-04T18:30Z (goal form, advance-goal and advance-project), by ce-ideate from the operator's request to add role-based setup and support for Claude Projects.</footer>
+<footer class="composition-signal">Composed 2026-12-04T17:43Z, revised 2026-12-04T18:00Z (Individual Initiative), 2026-12-04T18:30Z (goal form, advance-goal and advance-project), and 2026-12-04T19:30Z (sequencing run), by ce-ideate from the operator's request to add role-based setup and support for Claude Projects.</footer>
 </main>
 </body>
 </html>
