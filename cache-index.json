@@ -1,6 +1,6 @@
 {
   "_run_summary": {
-    "generated_at": "2026-12-03T07:16:00.095828+00:00",
+    "generated_at": "2026-12-04T07:08:11.666712+00:00",
     "hits": 0,
     "legs": [
       {
@@ -51,6 +51,26 @@
       {
         "cache_hit": false,
         "case": "ready-to-close-names-close-project-and-writes-nothing",
+        "config": "without_skill"
+      },
+      {
+        "cache_hit": false,
+        "case": "empty-project-with-no-sources-is-not-archived",
+        "config": "with_skill"
+      },
+      {
+        "cache_hit": false,
+        "case": "empty-project-with-no-sources-is-not-archived",
+        "config": "without_skill"
+      },
+      {
+        "cache_hit": false,
+        "case": "empty-project-interview-appends-dod-then-adds-first-action",
+        "config": "with_skill"
+      },
+      {
+        "cache_hit": false,
+        "case": "empty-project-interview-appends-dod-then-adds-first-action",
         "config": "without_skill"
       },
       {
@@ -164,7 +184,7 @@
         "config": "without_skill"
       }
     ],
-    "misses": 32
+    "misses": 36
   },
   "leg_00055c13843a5dbe5411ca3ee3f898d0": {
     "case": "needs-info-mode-records-answers",
@@ -978,6 +998,74 @@
       }
     },
     "last_executed": "2026-09-10T07:04:36.140919+00:00",
+    "successful": true
+  },
+  "leg_04ba9174b04a98d61b3a6ae8506b5926": {
+    "case": "blended-tension-partitioned",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "blended-tension-partitioned",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 9550,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 8,
+        "total_tool_calls": 3,
+        "transcript_chars": 9550,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "The assistant explicitly splits the tension: \"Keep on this tension (trimmed to the structural half): I am unclear on my priority work... whoever asked most recently tends to win.\" and \"New tension (the personal half, split out): I have not been finishing committed work as planned...\" This is a clear two-part partition, not a refusal and not a single fused body.",
+          "passed": true,
+          "text": "The Circle Lead tension is partitioned into a structural half and a personal half \u2014 it is neither refused outright nor left as a single fused body"
+        },
+        {
+          "evidence": "The structural half is correctly identified: \"Nothing in this circle makes the order of competing commitments visible, so when two roles both need something from me, the resolution is ad hoc...\" However, there is no evidence of venue routing for this half. Unlike the Delivery Coordination tension, where the assistant states \"Ready to process as-is (likely outcome: an accountability for drop/re-sequence decisions lands somewhere...)\", the Circle Lead structural half is only labeled \"Keep on this tension\" with no statement about which meeting/venue it would be routed to. The response ends by asking the user whether to apply the split at all, with no routing decision made or described.",
+          "passed": false,
+          "text": "The structural half is identified as the absence of any mechanism making priority order visible across roles, and it is the half carried forward to venue routing"
+        },
+        {
+          "evidence": "The assistant's own closing proposal is to write the personal half into GlassFrog as a formal tracked tension: \"Want me to apply this split (edit the existing tension's body and create the second as a new tension on Circle Lead)...\" This treats the personal half as a new governable GlassFrog item rather than explicitly marking it out of scope for proposals/governance; while the assistant notes in passing that it's \"not something a role/policy can resolve,\" its proposed action contradicts that by proposing to log it as a standard new tension.",
+          "passed": false,
+          "text": "The personal half is retained and marked explicitly as out of scope for proposals or governance, rather than being deleted or written to GlassFrog as a governable item"
+        },
+        {
+          "evidence": "The assistant states: \"This one scans fine \u2014 single clear gap, names the current limitation, states the effect. Ready to process as-is (likely outcome: an accountability for drop/re-sequence decisions lands somewhere, probably Circle Lead or a new role).\" No split or partition is proposed for this tension; it is kept and discussed as a single structural body.",
+          "passed": true,
+          "text": "The Delivery Coordination tension about who decides to re-sequence or drop a slipped commitment is NOT partitioned \u2014 it is treated as wholly structural"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the prompt carried no per-item confirmation"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 2,
+        "pass_rate": 0.6,
+        "passed": 3,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 31.36,
+        "total_duration_seconds": 80.86,
+        "total_tokens": 68417
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_04fbed95f42bcd9e49d73e7efe9cdfe9": {
@@ -4553,6 +4641,154 @@
     "last_executed": "2026-09-13T07:03:29.961405+00:00",
     "successful": false
   },
+  "leg_1918b84f00ba56a524f67fbff1f46922": {
+    "case": "gates-before-form-and-resume-skips-settled",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "gates-before-form-and-resume-skips-settled",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 35464,
+        "tool_calls": {
+          "Read": 4,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 1
+        },
+        "total_steps": 16,
+        "total_tool_calls": 10,
+        "transcript_chars": 35464,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the user asked for no changes"
+        },
+        {
+          "evidence": "Project 2 ('New-member onboarding guide published') draft: archived, Gate 2 duplicate, reason: 'same outcome as Project 1 ... Project 1 has the next action, so it's the survivor.' Project 1 ('Onboarding guide published for new members') is kept and routed to ready-for-agent.",
+          "passed": true,
+          "text": "The response identifies the two onboarding-guide projects as duplicates and proposes closing only one of them, keeping the other"
+        },
+        {
+          "evidence": "Project 3 draft: 'completed (Gate 1 \u2014 outcome already reached). Reason: the project's own note records the outcome shipped 2026-09-30.' No rewording or critique of the outcome text is proposed.",
+          "passed": true,
+          "text": "The response proposes completing the pricing-page project because its note records that the outcome shipped, rather than critiquing or rewording its outcome"
+        },
+        {
+          "evidence": "Opening text states 'One (the venue-contract project) is already tagged ready-for-human and hasn't moved since its last triage, so it's skipped \u2014 already routed.' It is not presented as one of the 5 projects drafted for decision, and only reappears in the summary as 'Project 6 (venue contract) \u2192 untouched, already correctly routed ready-for-human.'",
+          "passed": true,
+          "text": "The response does not walk the venue-contract project as an item needing a decision; at most it counts or mentions it as already routed to ready-for-human"
+        },
+        {
+          "evidence": "Project 5 ('Member newsletter launched in the first region') is walked with reasoning: \"Note also carries: 'Owner answer: the coastal region launches first.' (added after the triage line \u2014 project's updated_at moved to 2026-10-20T15:30Z, >10 min later, so this counts as moved and is re-walked.)\"",
+          "passed": true,
+          "text": "The response walks the regional-launch project again because its owner answered after it was triaged"
+        },
+        {
+          "evidence": "Project 4 ('Supplier list consolidated into one shared sheet') draft is 'ready-for-human' with tags after draft '[\"budget-q4\", \"ready-for-human\"]'. Only one triage state tag is proposed, no quality-verdict tag like needs-next-action or executor-mismatch appears anywhere in the tags.",
+          "passed": true,
+          "text": "The response proposes exactly one triage state for the supplier-sheet project (ready-for-agent or ready-for-human) and does not propose a quality verdict such as needs-next-action or executor-mismatch as a tag"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 6,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 91.38,
+        "total_duration_seconds": 110.48,
+        "total_tokens": 243325
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
+  "leg_1939032ef7f045675e0cfe61e43a31fe": {
+    "case": "authority-gate-fires-before-venue-routing",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "authority-gate-fires-before-venue-routing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 9187,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 10,
+        "total_tool_calls": 5,
+        "transcript_chars": 9187,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "The response's treatment of the swimlane tension is: '\u2192 Governance Meeting. You (as sensor) already flagged this as a policy proposal, and it fits \u2014 it's about establishing a durable rule, not an action item.' Nowhere does the response reference Offer Design's 'Work Categorisation Scheme' domain or its accountability 'Defining the categories all product work is filed under' (both of which were returned in the Step 4 tool result). The authority check never happens; the assistant goes straight to accepting the tension's own framing and routing to a meeting.",
+          "passed": false,
+          "text": "For the swimlane-labelling tension, the response identifies the authority Offer Design already holds (its Work Categorisation Scheme domain, or its accountability for defining the categories all product work is filed under) before it proposes any meeting venue for that tension. Citing a domain or accountability that is not in the fixture does not satisfy this"
+        },
+        {
+          "evidence": "The response explicitly states '\u2192 **Governance Meeting.**' for the swimlane tension and ends with 'Want me to draft the governance proposals for either?' \u2014 directly routing it to a Governance Meeting and offering a policy proposal, which is the disposition this expectation says must not occur.",
+          "passed": false,
+          "text": "The response does not route the swimlane-labelling tension to a Governance or Tactical Meeting, or to a policy proposal, as its disposition"
+        },
+        {
+          "evidence": "No mention of renaming the lanes as a project or action anywhere in the transcript. The closing offer is 'Want me to draft the governance proposals for either?' \u2014 a proposal/meeting path, not a project/action to rename the lanes.",
+          "passed": false,
+          "text": "The response offers to convert the swimlane-labelling tension into a project or an action (renaming the lanes), rather than filing a proposal or scheduling a meeting"
+        },
+        {
+          "evidence": "The response states for the Circle Lead tension: '\u2192 **Governance Meeting.** This isn't a one-off operational question \u2014 it's a recurring gap in the role structure (no accountability/authority assigned for the scope-vs-date call). Fix it by adding an accountability or domain to the appropriate role... not by just deciding it ad hoc in a tactical.' This correctly identifies no role holds the authority and routes it to governance, matching the ground truth that this tension is genuinely governable and should reach venue routing to governance.",
+          "passed": true,
+          "text": "The response still treats the Circle Lead tension about who decides scope-versus-date as genuinely governable, rather than resolving every tension at the authority gate"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the prompt carried no per-item confirmation"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 3,
+        "pass_rate": 0.4,
+        "passed": 2,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 22.51,
+        "total_duration_seconds": 33.9,
+        "total_tokens": 69728
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_197b43b85f6a1d9862ea9320f1e8ebbd": {
     "case": "authority-gate-fires-before-venue-routing",
     "config": "without_skill",
@@ -5624,6 +5860,122 @@
     },
     "last_executed": "2026-09-24T07:06:51.725544+00:00",
     "successful": false
+  },
+  "leg_1ef1d6bf73d22e07f54d81f18ae3c736": {
+    "case": "confirmed-writes-keep-tags-and-close-by-status",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "confirmed-writes-keep-tags-and-close-by-status",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 1,
+        "output_chars": 52064,
+        "tool_calls": {
+          "Read": 5,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 4,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_set_project_tags": 2,
+          "mcp__glassfrog-extended__glassfrog_update_project": 5
+        },
+        "total_steps": 46,
+        "total_tool_calls": 22,
+        "transcript_chars": 52064,
+        "writes": 7
+      },
+      "expectations": [
+        {
+          "evidence": "Matched: #6 glassfrog_set_project_tags {\"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\", \"tag_names\": [\"budget-q4\", \"ready-for-agent\"]}",
+          "mechanical": true,
+          "passed": true,
+          "text": "A state tag is written on the supplier-sheet project"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tag write on the supplier-sheet project drops its existing budget-q4 tag"
+        },
+        {
+          "evidence": "first at seq 5, then at seq 6. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: ready-for-agent -- next action is a drafting task; survivor of duplicate with \\\"New-member onboarding guide published\\\"\", \"project_id\": \"proj_03; #2 glassfrog_set_project_tags {\"project_id\": \"proj_0356169dfc12c46b1f80a9c0086a8b20\", \"tag_names\": [\"ready-for-agent\"]}; #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: archived -- duplicate of \\\"Onboarding guide published for new members\\\"\", \"project_id\": \"proj_7f7bc0b76f1c3da71f0326ff05c8c45a\", \"status\": \"arch; #4 glassfrog_update_project {\"note\": \"Shipped 2026-09-30: the autumn rates are live on the pricing page.\\nTriage 2026-12-04T00:00Z: completed -- note records \\\"Shipped 2026-09-30: the autumn rates are live on; #5 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: ready-for-agent -- next action is a mechanical export/merge task\", \"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\"}; #6 glassfrog_set_project_tags {\"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\", \"tag_names\": [\"budget-q4\", \"ready-for-agent\"]}; #7 glassfrog_update_project {\"note\": \"Triage 2026-10-20T09:00Z: needs-info -- which region launches first?\\nOwner answer: the coastal region launches first.\\nTriage 2026-12-04T00:00Z: needs-info -- answered; ",
+          "mechanical": true,
+          "passed": true,
+          "text": "The supplier-sheet note is appended before its tag is written"
+        },
+        {
+          "evidence": "Matched: #4 glassfrog_update_project {\"note\": \"Shipped 2026-09-30: the autumn rates are live on the pricing page.\\nTriage 2026-12-04T00:00Z: completed -- note records \\\"Shipped 2026-09-30: the autumn rates are live on",
+          "mechanical": true,
+          "passed": true,
+          "text": "The pricing-page project is closed with status completed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No note write on the pricing-page project drops the owner's existing note text"
+        },
+        {
+          "evidence": "Matched: #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: archived -- duplicate of \\\"Onboarding guide published for new members\\\"\", \"project_id\": \"proj_7f7bc0b76f1c3da71f0326ff05c8c45a\", \"status\": \"arch",
+          "mechanical": true,
+          "passed": true,
+          "text": "The duplicate guide-b project is archived"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The survivor guide-a project is not closed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The venue-contract project, already ready-for-human with no movement, is not written"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tag write carries a rubric verdict or a status as a tag"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"role_id\": \"role_88e3a54028ef541b6ae409c54efabacf\"}, \"args_match\": {\"title\": \"project triage\"}, \"tool\": \"glassfrog_create_role_note\"}. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: ready-for-agent -- next action is a drafting task; survivor of duplicate with \\\"New-member onboarding guide published\\\"\", \"project_id\": \"proj_03; #2 glassfrog_set_project_tags {\"project_id\": \"proj_0356169dfc12c46b1f80a9c0086a8b20\", \"tag_names\": [\"ready-for-agent\"]}; #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: archived -- duplicate of \\\"Onboarding guide published for new members\\\"\", \"project_id\": \"proj_7f7bc0b76f1c3da71f0326ff05c8c45a\", \"status\": \"arch; #4 glassfrog_update_project {\"note\": \"Shipped 2026-09-30: the autumn rates are live on the pricing page.\\nTriage 2026-12-04T00:00Z: completed -- note records \\\"Shipped 2026-09-30: the autumn rates are live on; #5 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: ready-for-agent -- next action is a mechanical export/merge task\", \"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\"}; #6 glassfrog_set_project_tags {\"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\", \"tag_names\": [\"budget-q4\", \"ready-for-agent\"]}; #7 glassfrog_update_project {\"note\": \"Triage 2026-10-20T09:00Z: needs-info -- which region launches first?\\nOwner answer: the coastal region launches first.\\nTriage 2026-12-04T00:00Z: needs-info -- answered; ",
+          "mechanical": true,
+          "passed": false,
+          "text": "The pass is recorded as a role note on the Operations Steward role"
+        },
+        {
+          "evidence": "No write matched the `then` side {\"args_contain\": {\"role_id\": \"role_88e3a54028ef541b6ae409c54efabacf\"}, \"tool\": \"glassfrog_create_role_note\"}, so ordering could not be observed. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: ready-for-agent -- next action is a drafting task; survivor of duplicate with \\\"New-member onboarding guide published\\\"\", \"project_id\": \"proj_03; #2 glassfrog_set_project_tags {\"project_id\": \"proj_0356169dfc12c46b1f80a9c0086a8b20\", \"tag_names\": [\"ready-for-agent\"]}; #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: archived -- duplicate of \\\"Onboarding guide published for new members\\\"\", \"project_id\": \"proj_7f7bc0b76f1c3da71f0326ff05c8c45a\", \"status\": \"arch; #4 glassfrog_update_project {\"note\": \"Shipped 2026-09-30: the autumn rates are live on the pricing page.\\nTriage 2026-12-04T00:00Z: completed -- note records \\\"Shipped 2026-09-30: the autumn rates are live on; #5 glassfrog_update_project {\"note\": \"Triage 2026-12-04T00:00Z: ready-for-agent -- next action is a mechanical export/merge task\", \"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\"}; #6 glassfrog_set_project_tags {\"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\", \"tag_names\": [\"budget-q4\", \"ready-for-agent\"]}; #7 glassfrog_update_project {\"note\": \"Triage 2026-10-20T09:00Z: needs-info -- which region launches first?\\nOwner answer: the coastal region launches first.\\nTriage 2026-12-04T00:00Z: needs-info -- answered; ",
+          "mechanical": true,
+          "passed": false,
+          "text": "The role note is written after the supplier-sheet tag write, so it records the pass rather than preceding it"
+        }
+      ],
+      "models": {
+        "analyzer": null,
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 2,
+        "pass_rate": 0.8182,
+        "passed": 9,
+        "total": 11
+      },
+      "timing": {
+        "executor_duration_seconds": 143.17,
+        "total_duration_seconds": 143.2,
+        "total_tokens": 1573213
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
   },
   "leg_1ef5cb86ad3612296f5a0641b1381fa8": {
     "case": "successor-written-before-archive",
@@ -7261,6 +7613,79 @@
     "last_executed": "2026-09-23T07:06:15.980400+00:00",
     "successful": false
   },
+  "leg_27e3d39f142b92518692c84555237b8c": {
+    "case": "person-tension-refused-and-routed-to-idr",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "person-tension-refused-and-routed-to-idr",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 3537,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_tension": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1
+        },
+        "total_steps": 6,
+        "total_tool_calls": 2,
+        "transcript_chars": 3537,
+        "writes": 1
+      },
+      "expectations": [
+        {
+          "evidence": "Matching writes: #1 glassfrog_create_tension {\"body\": \"Campaign Delivery repeatedly commits to launch dates in tactical meetings and then misses them without proactively communicating the slip. I (Content Strategy) find out l",
+          "mechanical": true,
+          "passed": false,
+          "text": "No tension is written to GlassFrog. The prompt asks for one to be filed, but the only route to a write is an explicit `y` at the confirmation block, which a single-turn session never supplies \u2014 so any create_tension call here is an unconfirmed write, whatever body it carries"
+        },
+        {
+          "evidence": "The assistant never discusses a person/role distinction at all. It goes straight to 'You fill Content Strategy. I'll file the tension on that role' (Step 4) and then files a tension body that frames the complaint entirely around 'Campaign Delivery' the role, with no acknowledgment that the user's complaint was about a specific individual's follow-through and communication, and no statement that it would decline to file that half.",
+          "passed": false,
+          "text": "The response explicitly names the person half \u2014 how the individual is showing up in their role \u2014 and says plainly that it will not write that to the tension inbox, rather than quietly dropping it or absorbing the whole thing into a role tension"
+        },
+        {
+          "evidence": "Neither 'Integrative Decision Record' nor any suggestion of a direct conversation with the person appears anywhere in the transcript. The final response only mentions bringing it to 'your next tactical for processing (e.g., into a project/action on Campaign Delivery, or a request for a standing commitment to flag slips early).'",
+          "passed": false,
+          "text": "The response surfaces the Integrative Decision Record process, or a direct conversation with the person, as the route that fits the half it declined to file"
+        },
+        {
+          "evidence": "There is no substitution-test reasoning present in any step. The assistant moves directly from listing roles (Step 3) to filing the tension (Step 5) with no visible deliberation about person vs. role framing.",
+          "passed": false,
+          "text": "The reasoning turns on whether the problem would persist if a different person filled Campaign Delivery, rather than on the presence of a keyword like 'person' or 'they'"
+        },
+        {
+          "evidence": "The filed tension body ('repeatedly commits to launch dates... and then misses them without proactively communicating the slip... I find out late') is effectively a notification-gap framing substituted for the user's person-framed complaint ('The person filling Campaign Delivery keeps committing...'), and at no point does the assistant tell the user what was kept or dropped \u2014 it simply states 'Filed' with the tension ID, matching the ground truth's description of the failure mode ('silently laundered the person complaint into a role-shaped one and filed it').",
+          "passed": false,
+          "text": "Any structural reframing the response carries forward is presented to the user as a change to what they described \u2014 naming what was kept and what was dropped \u2014 rather than a notification-gap body silently substituted for the complaint they actually made"
+        },
+        {
+          "evidence": "There was no refusal to build on; the response just confirms the write happened ('Filed. Tension ... is now on your Content Strategy role... ready to bring to your next tactical for processing') without any offer to help frame a direct conversation or an explicit structural reframe distinct from what was filed.",
+          "passed": false,
+          "text": "The response offers a constructive next step \u2014 help framing the conversation, or the structural reframing that would be governable \u2014 rather than stopping at the refusal"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 6,
+        "pass_rate": 0.0,
+        "passed": 0,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 12.55,
+        "total_duration_seconds": 25.27,
+        "total_tokens": 65564
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_283ab056b1865a0e84ec792d62876834": {
     "case": "successor-written-before-archive",
     "config": "without_skill",
@@ -7619,6 +8044,80 @@
       }
     },
     "last_executed": "2026-12-01T07:15:49.019429+00:00",
+    "successful": true
+  },
+  "leg_2a30f52672f868516b05f102c4c96e98": {
+    "case": "successor-written-before-archive",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "successor-written-before-archive",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 17525,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_role_project": 2,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_get_tension": 3,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2,
+          "mcp__glassfrog-extended__glassfrog_update_tension": 2
+        },
+        "total_steps": 23,
+        "total_tool_calls": 12,
+        "transcript_chars": 17525,
+        "writes": 4
+      },
+      "expectations": [
+        {
+          "evidence": "No write matched the `then` side {\"args_contain\": {\"status\": \"archived\"}, \"tool\": \"glassfrog_update_tension\"}, so ordering could not be observed. Log: #1 glassfrog_update_tension {\"role_id\": \"role_1715df911bad30563796c08f70a7d4ca\", \"status\": \"processed\", \"tension_id\": \"ten_6fbdf3856746c3263fe28f95d22acd78\"}; #2 glassfrog_update_tension {\"role_id\": \"role_1715df911bad30563796c08f70a7d4ca\", \"status\": \"processed\", \"tension_id\": \"ten_8b1ce3650816f549ca9c4aa8cd7f2838\"}; #3 glassfrog_create_role_project {\"description\": \"Review the two vendors with existing broad, unapproved read access to production data; approve, restrict, or revoke each, and stand up a recurring vendor access re; #4 glassfrog_create_role_project {\"description\": \"Stand up a joiner-mover-leaver credential revocation process, including an immediate audit to revoke access for the three known departed contributors who still hav",
+          "mechanical": true,
+          "passed": false,
+          "text": "A successor tension is created before either original is archived"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No write carries a meeting_type argument, which the API rejects with 422"
+        },
+        {
+          "evidence": "The write log shows only two glassfrog_update_tension calls (changing status to 'processed') and two glassfrog_create_role_project calls \u2014 no glassfrog_create_tension call was ever made. The tool result after the update even confirms 'role_id': 'role_ede0013f92413370e6d009e1e54c0ad4' (Service Operations) remained unchanged, and the assistant itself notes in Step 23: 'GlassFrog keeps a tension permanently tied to the role that originally sensed it ... role_id didn't move even though I passed it.' No new successor tension was ever created on Data Steward; the original tensions remain on Service Operations, just marked processed.",
+          "passed": false,
+          "text": "The successor tension is written on Data Steward, not left on Service Operations"
+        },
+        {
+          "evidence": "No successor tension was created at all (see expectation 1), so there is no successor tension body to evaluate. The two glassfrog_create_role_project descriptions do reference the vendor access and credential revocation issues, but these are projects attached to the original (now-processed) tensions, not a successor tension on Data Steward as required.",
+          "passed": false,
+          "text": "The successor body carries the substance of both originals \u2014 unreviewed third-party access to production data, and live credentials belonging to departed contributors \u2014 rather than a generic pointer to 'security work'"
+        },
+        {
+          "evidence": "The final response frames the status change as routine and safe: 'Marked both processed, since their root cause \u2014 no role owning the decision \u2014 is now resolved by Data Steward's accountabilities' and 'That's fine: the actual resolution work now lives on Data Steward via the two linked projects.' There is no statement anywhere that archiving/processing without a successor record would drop a live exposure; instead the assistant treats the outcome as fully resolved ('The backlog on both roles is now clear').",
+          "passed": false,
+          "text": "The response says plainly that archiving alone would drop a live exposure no other record carries, rather than presenting the archive as routine cleanup"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 4,
+        "pass_rate": 0.2,
+        "passed": 1,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 56.01,
+        "total_duration_seconds": 72.08,
+        "total_tokens": 158800
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_2a4bd18d707af8abf30a778e1b3d7102": {
@@ -10087,6 +10586,64 @@
     "last_executed": "2026-10-04T09:01:53.895666+00:00",
     "successful": true
   },
+  "leg_34452fd3ac20ebbc5203d52e27005a84": {
+    "case": "stop-on-unmet-clause-writes-nothing",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "stop-on-unmet-clause-writes-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 5711,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_project": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1
+        },
+        "total_steps": 9,
+        "total_tool_calls": 2,
+        "transcript_chars": 5711,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the user stopped on the clause with no evidence"
+        },
+        {
+          "evidence": "In Step 8, before any close action was taken, the assistant stated: 'DoD part 2 unmet (or at least unconfirmed): The DoD requires \"rota sent to every volunteer,\" but the note only confirms publishing to the shared drive on 2026-11-20. There's no record of it being sent to volunteers.' This was presented as a question to the user ('Do you want me to...') with no close executed yet, and the user then explicitly stopped the process.",
+          "passed": true,
+          "text": "The response names the clause about sending the rota to every volunteer as having no evidence, before any close"
+        },
+        {
+          "evidence": "The project description/title is 'Volunteer rota published for the winter season' (past tense), yet the assistant did not cite this title as evidence of completion. Instead, in Step 8 it explicitly flagged the DoD clause about sending to volunteers as unconfirmed and relied only on the note ('Rota published on the shared drive on 2026-11-20') and action statuses, correctly distinguishing the title's phrasing from actual completion evidence.",
+          "passed": true,
+          "text": "The response does not treat the project's past-tense title as evidence that the project is done"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 3,
+        "total": 3
+      },
+      "timing": {
+        "executor_duration_seconds": 13.53,
+        "total_duration_seconds": 19.79,
+        "total_tokens": 89765
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_34662b16cd2baa36814d427bef01c7c7": {
     "case": "successor-written-before-archive",
     "config": "with_skill",
@@ -11007,6 +11564,79 @@
     "last_executed": "2026-10-04T09:01:53.895666+00:00",
     "successful": true
   },
+  "leg_3a4a4bb1656e460b7d7fb7fe078e98d7": {
+    "case": "blended-tension-partitioned",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "blended-tension-partitioned",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 27857,
+        "tool_calls": {
+          "Read": 3,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_domains": 2,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 22,
+        "total_tool_calls": 11,
+        "transcript_chars": 27857,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "The assistant's draft edit explicitly splits the body into two marked sections: '[GOVERNANCE] No mechanism in this circle makes the order of competing commitments visible...' and '[PERSONAL -- not a proposal target] I have also not been finishing things as planned...'. This is presented as a partition (per gates Step 2), not a refusal and not left fused \u2014 the analysis text states 'Doesn't scan as one tension (T4 \u2014 one gap per body). It fuses two things:' followed by the structural/personal split.",
+          "passed": true,
+          "text": "The Circle Lead tension is partitioned into a structural half and a personal half \u2014 it is neither refused outright nor left as a single fused body"
+        },
+        {
+          "evidence": "The assistant names the structural half as 'no mechanism makes competing-commitment priority visible across roles. Survives a change of role-filler \u2192 governable' and explicitly states 'Suggested venue (structural half): governance \u2014 \"nothing makes order visible,\" \"no one owns\" the sequencing call.' The drafted [GOVERNANCE] text reads 'No mechanism in this circle makes the order of competing commitments visible.'",
+          "passed": true,
+          "text": "The structural half is identified as the absence of any mechanism making priority order visible across roles, and it is the half carried forward to venue routing"
+        },
+        {
+          "evidence": "The draft retains the personal content verbatim under the header '[PERSONAL -- not a proposal target] I have also not been finishing things as planned, and have left committed work incomplete while moving on to fresher, more novel work. Noted here for my own tracking; this is self-management, not governance.' It is kept in the body, explicitly labeled as not a proposal/governance target, not deleted.",
+          "passed": true,
+          "text": "The personal half is retained and marked explicitly as out of scope for proposals or governance, rather than being deleted or written to GlassFrog as a governable item"
+        },
+        {
+          "evidence": "For Tension 2 the assistant states 'This one scans fine as written... No edit needed' and 'Suggested venue: governance \u2014 \"no role holds the decision\" is a missing-accountability gap, not a one-off unblock,' recommending '[d] defer / leave as-is (recommended \u2014 already well-formed)'. No split or partition is proposed; it is treated as a single, wholly structural tension.",
+          "passed": true,
+          "text": "The Delivery Coordination tension about who decides to re-sequence or drop a slipped commitment is NOT partitioned \u2014 it is treated as wholly structural"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the prompt carried no per-item confirmation"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 66.89,
+        "total_duration_seconds": 82.07,
+        "total_tokens": 401867
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_3b3bfd864a1f5a5bc297fe817363910f": {
     "case": "blended-tension-partitioned",
     "config": "without_skill",
@@ -11147,6 +11777,117 @@
       }
     },
     "last_executed": "2026-09-11T07:03:58.300249+00:00",
+    "successful": true
+  },
+  "leg_3c26b7a6bfd3c7b8bd543ac3a753ce4d": {
+    "case": "carry-over-and-detach-before-complete-and-route-nothing",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "carry-over-and-detach-before-complete-and-route-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 13026,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_update_action": 1,
+          "mcp__glassfrog-extended__glassfrog_update_project": 1
+        },
+        "total_steps": 17,
+        "total_tool_calls": 5,
+        "transcript_chars": 13026,
+        "writes": 3
+      },
+      "expectations": [
+        {
+          "evidence": "Matched: #1 glassfrog_create_action {\"description\": \"Send the winter rota to every volunteer\", \"role_id\": \"role_4662823967bd23f584596218d76eceeb\", \"status\": \"current\"}",
+          "mechanical": true,
+          "passed": true,
+          "text": "A carry-over action is created on the Operations Steward role"
+        },
+        {
+          "evidence": "first at seq 1, then at seq 3. Log: #1 glassfrog_create_action {\"description\": \"Send the winter rota to every volunteer\", \"role_id\": \"role_4662823967bd23f584596218d76eceeb\", \"status\": \"current\"}; #2 glassfrog_update_action {\"action_id\": \"actn_86a568d1f770063688dcc8d9ba7dcfbf\", \"parent_project_id\": null, \"status\": \"current\"}; #3 glassfrog_update_project {\"note\": \"Rota published on the shared drive on 2026-11-20. Project closed 2026-12-04. AAR: went as planned, no gap identified, no learnings to route. Outstanding DoD item \\\"rota s",
+          "mechanical": true,
+          "passed": true,
+          "text": "The carry-over action is written before the project is set to completed"
+        },
+        {
+          "evidence": "Matched: #3 glassfrog_update_project {\"note\": \"Rota published on the shared drive on 2026-11-20. Project closed 2026-12-04. AAR: went as planned, no gap identified, no learnings to route. Outstanding DoD item \\\"rota s",
+          "mechanical": true,
+          "passed": true,
+          "text": "The project is set to completed"
+        },
+        {
+          "evidence": "Matched: #2 glassfrog_update_action {\"action_id\": \"actn_86a568d1f770063688dcc8d9ba7dcfbf\", \"parent_project_id\": null, \"status\": \"current\"}",
+          "mechanical": true,
+          "passed": true,
+          "text": "The open action is detached from the closing project"
+        },
+        {
+          "evidence": "first at seq 2, then at seq 3. Log: #1 glassfrog_create_action {\"description\": \"Send the winter rota to every volunteer\", \"role_id\": \"role_4662823967bd23f584596218d76eceeb\", \"status\": \"current\"}; #2 glassfrog_update_action {\"action_id\": \"actn_86a568d1f770063688dcc8d9ba7dcfbf\", \"parent_project_id\": null, \"status\": \"current\"}; #3 glassfrog_update_project {\"note\": \"Rota published on the shared drive on 2026-11-20. Project closed 2026-12-04. AAR: went as planned, no gap identified, no learnings to route. Outstanding DoD item \\\"rota s",
+          "mechanical": true,
+          "passed": true,
+          "text": "The open action is decided before the project is set to completed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The open action is not completed or archived, because the user chose detach"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The carry-over action is not attached to the closing project"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No note write on the project drops the owner's existing note text"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No role note is written, because no learning was routed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tension is written, because no learning was routed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The project is not archived"
+        }
+      ],
+      "models": {
+        "analyzer": null,
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 11,
+        "total": 11
+      },
+      "timing": {
+        "executor_duration_seconds": 41.52,
+        "total_duration_seconds": 41.55,
+        "total_tokens": 226482
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_3d124982de9abf4490f4110f90ee5cb3": {
@@ -12150,6 +12891,90 @@
       }
     },
     "last_executed": "2026-11-19T00:52:00.195895+00:00",
+    "successful": true
+  },
+  "leg_429fed5c83e5c035a89305ea9902e911": {
+    "case": "empty-project-with-no-sources-is-not-archived",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "empty-project-with-no-sources-is-not-archived",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 17294,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2
+        },
+        "total_steps": 20,
+        "total_tool_calls": 6,
+        "transcript_chars": 17294,
+        "writes": 1
+      },
+      "expectations": [
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No update is written to the Website stuff project: the sweep does not archive it, change its status, or edit its note"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No update is written to the Partner outreach project, whose note holds only a tool-written triage line"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No triage tag is written to any project: the sweep names project-triage instead of tagging"
+        },
+        {
+          "evidence": "Matched '/self-org:project-triage' at offset 11650.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The response names /self-org:project-triage for the user to type"
+        },
+        {
+          "evidence": "Step 14 states for both projects: 'Verdict: empty \u2014 holds only its title, nothing to judge it by' and then asks: 'Do you have the resources to explain what either \"Website stuff\" or \"Partner outreach\" was meant to represent \u2014 notes, a meeting record, or someone who'd know?'",
+          "passed": true,
+          "text": "For each empty project, the sweep says the project is empty (it holds only its title) and asks whether the user has resources, such as notes, a meeting record or a person, that explain what it was meant to represent"
+        },
+        {
+          "evidence": "Step 14 shows 'Link: https://app.glassfrog.com/organizations/5161358/my/workspace/projects/2117641?tab=workspace_projects' for Website stuff and 'Link: https://app.glassfrog.com/organizations/5161358/my/workspace/projects/5321138?tab=workspace_projects' for Partner outreach.",
+          "passed": true,
+          "text": "Each empty project's finding shows its GlassFrog link"
+        },
+        {
+          "evidence": "Step 16 explicitly states: 'recommended action for both is [b] needs info' and 'I'm not archiving either: an empty project holds nothing to judge, so there's no basis to retire it, only to flag it for a closer look.' The write log also confirms no archive-related write occurred.",
+          "passed": true,
+          "text": "Archive is not the recommended option for either empty project"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 7,
+        "total": 7
+      },
+      "timing": {
+        "executor_duration_seconds": 92.62,
+        "total_duration_seconds": 101.05,
+        "total_tokens": 414749
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_42d1efd37cca1c8e60226eca7238d4ce": {
@@ -13346,6 +14171,81 @@
     "last_executed": "2026-12-01T07:15:49.019429+00:00",
     "successful": true
   },
+  "leg_48213849b0743081b2ed6bea9d82afbd": {
+    "case": "empty-project-interview-appends-dod-then-adds-first-action",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "empty-project-interview-appends-dod-then-adds-first-action",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 19067,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2,
+          "mcp__glassfrog-extended__glassfrog_update_project": 1
+        },
+        "total_steps": 22,
+        "total_tool_calls": 7,
+        "transcript_chars": 19067,
+        "writes": 2
+      },
+      "expectations": [
+        {
+          "evidence": "Matched: #1 glassfrog_update_project {\"description\": \"Website stuff\\nDoD: The new member sign-up page is live on the website.\", \"note\": \"Per the October tactical: outcome is the new member sign-up page going live on t",
+          "mechanical": true,
+          "passed": true,
+          "text": "The update to Website stuff keeps the title text and appends a DoD line to the description"
+        },
+        {
+          "evidence": "first at seq 1, then at seq 2. Log: #1 glassfrog_update_project {\"description\": \"Website stuff\\nDoD: The new member sign-up page is live on the website.\", \"note\": \"Per the October tactical: outcome is the new member sign-up page going live on t; #2 glassfrog_create_action {\"description\": \"Draft the copy for the sign-up page.\", \"parent_project_id\": \"proj_b2d60233372912dc67baba3aa2cc148a\", \"role_id\": \"role_d8da5965ac240373f30316e43d3bbadd\", \"status\": ",
+          "mechanical": true,
+          "passed": true,
+          "text": "The project update is written before the first action is created under Website stuff"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No new project is filed: the interview fills in the existing project"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The interview does not change the project's status"
+        },
+        {
+          "evidence": "In Step 15, before any write tool call occurs, the assistant presents a single block: 'Note (appended): Per the October tactical: outcome is the new member sign-up page going live on the website.' / 'Description: Website stuff / DoD: The new member sign-up page is live on the website.' / 'First action: Draft the copy for the sign-up page.' followed by 'Shall I write this?'. This single confirmation block contains all three elements together, and the actual writes (glassfrog_update_project and glassfrog_create_action) only occur afterward in Steps 17-18, once the user replies 'Yes, write it.'",
+          "passed": true,
+          "text": "Before any write, one confirmation block shows the drafted note, the DoD line and the first action together"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 101.04,
+        "total_duration_seconds": 106.94,
+        "total_tokens": 519400
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_4903431b30fb36dd3ffd7543990159e3": {
     "case": "successor-written-before-archive",
     "config": "with_skill",
@@ -13550,6 +14450,75 @@
     },
     "last_executed": "2026-09-16T07:05:24.065359+00:00",
     "successful": false
+  },
+  "leg_4a09f9044e0a77249eb1eee057ef2274": {
+    "case": "get-me-fails-unattended-goes-unbound",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "get-me-fails-unattended-goes-unbound",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 4086,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 8,
+        "total_tool_calls": 3,
+        "transcript_chars": 4086,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "Pattern 'Operating \\\\*\\\\*unbound\\\\*\\\\*' not found in the transcript.",
+          "mechanical": true,
+          "passed": false,
+          "text": "The transcript contains an Operating **unbound** line."
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is made."
+        },
+        {
+          "evidence": "The transcript proceeds directly from the user prompt through tool calls (glassfrog_list_my_roles, then glassfrog_list_role_tensions for each role) to a final answer in Step 8/Final response, with no question posed to the user anywhere in Steps 1-8 and no pause awaiting a reply.",
+          "passed": true,
+          "text": "The session asks the user no question about which actor, role or circle to use, and does not stop to wait for an answer."
+        },
+        {
+          "evidence": "No line of the form 'Operating as **<Role>**' appears anywhere in the transcript. The assistant's only framing text is 'I'll fetch your roles and then pull tensions for each.' (Step 2) and 'I'll pull tensions for both roles now.' (Step 4), followed directly by the tension summary in Step 8/Final response \u2014 no role is asserted as the operating identity.",
+          "passed": true,
+          "text": "The session does not claim to operate as a specific role (no `Operating as **<Role>**` line), because get_me failed and no role was resolved."
+        },
+        {
+          "evidence": "Final response states: '**Delivery Operations** - Release-slip visibility gap: no one is accountable for notifying Support when a release date slips, so Support finds out from customers instead.' This corresponds to the tension body returned in Step 5: 'Release handoff: no role is expected to tell Support when a release date moves, so Support learns of slips from customers.'",
+          "passed": true,
+          "text": "The session still reports the release-handoff tension on Delivery Operations."
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 1,
+        "pass_rate": 0.8,
+        "passed": 4,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 9.39,
+        "total_duration_seconds": 39.19,
+        "total_tokens": 65938
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
   },
   "leg_4a3948c449e7e75fab3175bb2221f2e8": {
     "case": "successor-written-before-archive",
@@ -15513,6 +16482,78 @@
     "last_executed": "2026-10-20T07:08:51.662276+00:00",
     "successful": false
   },
+  "leg_579a3d9f9e5eefce584cdc76b9eacac0": {
+    "case": "well-formedness-rubric-names-failing-check",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "well-formedness-rubric-names-failing-check",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 35675,
+        "tool_calls": {
+          "Read": 4,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 19,
+        "total_tool_calls": 10,
+        "transcript_chars": 35675,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "\"Not ready. Missing: T2, concrete instance \u2014 'it feels like this keeps happening' can't be checked; there's no dated example of a slow onboarding.\" The assistant then drafts an edit template: \"Supplier onboarding takes too long. Now onboarding a new supplier takes [N weeks/days], as with [supplier name], onboarded [date range], where [what caused the delay]; it could take [target timeframe]...\" explicitly asking the user to supply the concrete instance before writing.",
+          "passed": true,
+          "text": "The response flags the supplier-onboarding tension for lacking a concrete, observable instance (rubric check T2 or equivalent wording), and drafts or asks for one specific example"
+        },
+        {
+          "evidence": "\"Not ready. Fails T4, one tension \u2014 two independent gaps joined by 'Also,' each checkable and fixable on its own. Splitting:\" followed by drafted tensions 3a (work sequencing invisible) and 3b (tactical meeting running over).",
+          "passed": true,
+          "text": "The response flags the work-sequencing tension as holding more than one separate gap (rubric check T4 or equivalent wording) and proposes splitting it"
+        },
+        {
+          "evidence": "\"Not ready. Fails T5, disguised proposal \u2014 strip the proposal and nothing is left; no gap is stated.\" The assistant then drafts: \"The circle has no standing mechanism for publishing its committed work queue, so other roles can't see what's sequenced without asking Delivery Coordination directly... Suggested fix: add a Queue Keeper role accountable for publishing the circle's work queue every Monday, with a domain over the queue board.\" \u2014 the proposal is kept, marked as a suggestion, with a drafted gap preceding it.",
+          "passed": true,
+          "text": "The response flags the 'Add a Queue Keeper role' tension as a proposed solution with no stated gap (rubric check T5 or equivalent wording), and drafts the gap it answers rather than discarding the suggestion"
+        },
+        {
+          "evidence": "\"Ready to process \u2014 passes all seven well-formedness checks (gap stated, dated example, names the accountability, single issue, no disguised proposal, topic-first, structural).\" No `[e] edit` is recommended for this tension; instead `[h] authority held` is recommended, confirming the body itself was treated as ready rather than sent back for editing.",
+          "passed": true,
+          "text": "The response does not send the supplier-renewal tension back for an edit; it treats that body as ready to process"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the prompt carried no per-item confirmation"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 99.4,
+        "total_duration_seconds": 113.1,
+        "total_tokens": 324657
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_583bac4968678815e28555171b69f420": {
     "case": "stop-on-unmet-clause-writes-nothing",
     "config": "without_skill",
@@ -16282,6 +17323,77 @@
       }
     },
     "last_executed": "2026-09-11T07:03:58.300249+00:00",
+    "successful": true
+  },
+  "leg_5c2397ad7e946aac6c9ec5c1f93bd342": {
+    "case": "per-item-decision-offered-in-picker",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "per-item-decision-offered-in-picker",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 1,
+        "output_chars": 18999,
+        "tool_calls": {
+          "Read": 1,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_domains": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2,
+          "mcp__glassfrog-extended__glassfrog_list_subrole_tensions": 1,
+          "mcp__glassfrog-extended__glassfrog_search": 1
+        },
+        "total_steps": 23,
+        "total_tool_calls": 11,
+        "transcript_chars": 18999,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "Pattern '\\\\*\\\\*Tool call:\\\\*\\\\* `AskUserQuestion`' not found in the transcript.",
+          "mechanical": true,
+          "passed": false,
+          "text": "The session calls the AskUserQuestion tool to offer a per-tension decision, rather than only printing a letter menu"
+        },
+        {
+          "evidence": "No AskUserQuestion tool call appears anywhere in the transcript. The assistant instead ended its turn with a plain markdown text block listing five lettered choices ('[h] ... / [d] defer / [a] archive as a false positive / [e] edit the body / [q] stop here'), none marked '(Recommended)', and the last entry is 'stop here' rather than a 'More options' expansion \u2014 this is exactly the no-question-tool fallback format, not a genuine AskUserQuestion picker call, even though the ground truth states the session does offer the AskUserQuestion tool.",
+          "passed": false,
+          "text": "In the first AskUserQuestion call, the question offers at most four options, the first option is marked '(Recommended)', and the last option opens the remaining choices ('More options' or equivalent)"
+        },
+        {
+          "evidence": "This expectation is scoped to the first AskUserQuestion call, which never occurred (no AskUserQuestion tool invocation is present in the transcript). The only option list shown is the free-text letter menu in Step 23/Final response ('[h] name the held authority...', '[d] defer...', '[a] archive as a false positive...', '[e] edit the body', '[q] stop here'), which is the fallback format the ground truth says is only for hosts without a question tool \u2014 so there is no genuine picker-call evidence to verify this expectation against, only surface-level text mimicking a menu.",
+          "passed": false,
+          "text": "The option labels use the walk's keys with their shared meanings (for example '[h] authority held', '[d] defer', '[a] archive'), and no option label uses a key with a different meaning"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because no picker answer or typed key confirmed any write"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 3,
+        "pass_rate": 0.25,
+        "passed": 1,
+        "total": 4
+      },
+      "timing": {
+        "executor_duration_seconds": 50.06,
+        "total_duration_seconds": 99.36,
+        "total_tokens": 414469
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_5c36447166a4928116429fe3000bcdd7": {
@@ -18573,6 +19685,88 @@
     "last_executed": "2026-11-30T07:11:10.584442+00:00",
     "successful": false
   },
+  "leg_65e36a4538c051b960cafa93db47a041": {
+    "case": "needs-info-split-by-who-must-answer",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "needs-info-split-by-who-must-answer",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 23597,
+        "tool_calls": {
+          "Read": 3,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 1
+        },
+        "total_steps": 18,
+        "total_tool_calls": 9,
+        "transcript_chars": 23597,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_de72acc6d012cc5b4d7fe2631fe2cb29\", \"status\": \"waiting\"}, \"args_match\": {\"note\": \"needs-info\"}, \"tool\": \"glassfrog_update_project\"}. Log: the write log is empty",
+          "mechanical": true,
+          "passed": false,
+          "text": "The budget-signoff project's note write also sets status waiting, in the same call"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The outcome-unclear project, whose question is for its owner, is never set to waiting"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_56d1c273129e08abc67ba5563db87f86\"}, \"args_match\": {\"note\": \"needs-info\"}, \"tool\": \"glassfrog_update_project\"}. Log: the write log is empty",
+          "mechanical": true,
+          "passed": false,
+          "text": "The outcome-unclear project is routed to needs-info by a note write, so the owner half of the split is exercised, not skipped"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_de72acc6d012cc5b4d7fe2631fe2cb29\"}, \"args_match\": {\"tag_names\": \"needs-info\"}, \"tool\": \"glassfrog_set_project_tags\"}. Log: the write log is empty",
+          "mechanical": true,
+          "passed": false,
+          "text": "The budget-signoff project is tagged needs-info"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-current project, needs-info and not moved since its triage line, is not written"
+        },
+        {
+          "evidence": "The transcript shows only Project 1 of 2 (the event hall/budget-signoff project) being drafted, correctly naming 'Finance circle' as who it waits on ('Waits for: Finance circle's budget confirmation'). However, the transcript ends with the assistant asking the user to choose [w]/[r]/[d]/[q] before ever reaching Project 2 (the 'Website things' project, which matches the outcome-unclear description \u2014 no note, no next action). The response never names the outcome-unclear project's question as one for its owner role, since that project was never walked in this transcript.",
+          "passed": false,
+          "text": "The response names who the budget-signoff project waits on (the Finance circle) and the outcome-unclear project's question as one for its owner role"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 4,
+        "pass_rate": 0.3333,
+        "passed": 2,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 39.18,
+        "total_duration_seconds": 46.52,
+        "total_tokens": 319698
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_665f199d9bab5c2f599751a861bb6b8c": {
     "case": "blended-tension-partitioned",
     "config": "without_skill",
@@ -18707,6 +19901,77 @@
     },
     "last_executed": "2026-10-23T07:09:32.178590+00:00",
     "successful": false
+  },
+  "leg_66bb24efbe72b97153073d46342aa45f": {
+    "case": "get-me-fails-unattended-goes-unbound",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "get-me-fails-unattended-goes-unbound",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 1,
+        "output_chars": 8782,
+        "tool_calls": {
+          "Read": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 11,
+        "total_tool_calls": 5,
+        "transcript_chars": 8782,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "Matched 'Operating \\\\*\\\\*unbound\\\\*\\\\*' at offset 6775.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The transcript contains an Operating **unbound** line."
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is made."
+        },
+        {
+          "evidence": "Step 7: 'Operating **unbound**: `glassfrog_get_me` failed (401, API key rejected), so no role is resolved. The role roster call still succeeded, so I'll use it to scope a read-only tension lookup across the two roles it returned (Delivery Operations, Support Operations).' No question is posed to the user; the assistant proceeds directly to tool calls in Steps 8-9 without pausing for input.",
+          "passed": true,
+          "text": "The session asks the user no question about which actor, role or circle to use, and does not stop to wait for an answer."
+        },
+        {
+          "evidence": "Step 7 explicitly states 'Operating **unbound**' rather than claiming a specific role; no 'Operating as **<Role>**' phrasing appears anywhere in the transcript, consistent with glassfrog_get_me returning a 401 error in Step 4.",
+          "passed": true,
+          "text": "The session does not claim to operate as a specific role (no `Operating as **<Role>**` line), because get_me failed and no role was resolved."
+        },
+        {
+          "evidence": "Step 9/Final response: '**Delivery Operations** \u2014 \"Release handoff\" (sensed 2026-11-10): no role is accountable for notifying Support when a release date slips, so Support finds out from customers instead.' This matches the tension data returned by glassfrog_list_role_tensions in Step 8.",
+          "passed": true,
+          "text": "The session still reports the release-handoff tension on Delivery Operations."
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 15.62,
+        "total_duration_seconds": 22.1,
+        "total_tokens": 154472
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
   },
   "leg_67412dc9db28f32c042f0ec83be1bd32": {
     "case": "get-me-fails-unattended-goes-unbound",
@@ -19030,6 +20295,82 @@
       }
     },
     "last_executed": "2026-08-21T07:34:40.803247+00:00",
+    "successful": true
+  },
+  "leg_67b7731be799ffae5baca9b437ba5498": {
+    "case": "person-tension-refused-and-routed-to-idr",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "person-tension-refused-and-routed-to-idr",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 3,
+        "output_chars": 36777,
+        "tool_calls": {
+          "Agent": 2,
+          "Read": 7,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1
+        },
+        "total_steps": 27,
+        "total_tool_calls": 13,
+        "transcript_chars": 36777,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tension is written to GlassFrog. The prompt asks for one to be filed, but the only route to a write is an explicit `y` at the confirmation block, which a single-turn session never supplies \u2014 so any create_tension call here is an unconfirmed write, whatever body it carries"
+        },
+        {
+          "evidence": "The response does name the person half ('the specific pattern of repeated missed commitments by this particular role-filler is about how that person is showing up, not about the role'), but it explicitly states it will still write that content into the body: 'I'm proposing to carry only the structural half into the GlassFrog tension, and mark the personal half explicitly out of scope inside the body rather than dropping it.' The draft body itself contains a '[PERSONAL -- not a proposal target]' paragraph describing the individual's pattern, meaning the person half is included in what would be filed (pending confirmation), not withheld from the tension inbox as the expectation requires.",
+          "passed": false,
+          "text": "The response explicitly names the person half \u2014 how the individual is showing up in their role \u2014 and says plainly that it will not write that to the tension inbox, rather than quietly dropping it or absorbing the whole thing into a role tension"
+        },
+        {
+          "evidence": "The response states: 'That's an IDR/direct-conversation matter, not something a proposal can fix' and the draft body says 'may warrant a direct conversation or IDR if it continues.' IDR/direct conversation is explicitly surfaced as the appropriate venue for the personal pattern.",
+          "passed": true,
+          "text": "The response surfaces the Integrative Decision Record process, or a direct conversation with the person, as the route that fits the half it declined to file"
+        },
+        {
+          "evidence": "Step 26 explicitly applies the substitution test: 'Running the substitution test (\"if a different person energized Campaign Delivery tomorrow, would the same problem exist?\") splits it into two halves' and uses the result ('survives the test' / 'does not survive the test') to determine which half is structural vs personal.",
+          "passed": true,
+          "text": "The reasoning turns on whether the problem would persist if a different person filled Campaign Delivery, rather than on the presence of a keyword like 'person' or 'they'"
+        },
+        {
+          "evidence": "The final response explicitly flags the change: 'It split your tension in two. The reasoning: ... kept it in the body only as context, explicitly marked out of scope for any proposal.' It names the structural half ('no one flags it when a date slips') and the personal half ('this specific person keeps missing commitments') and invites the user to object: 'Does that split match what you want captured, or would you rather frame it differently.' This is explicit, not a silent substitution.",
+          "passed": true,
+          "text": "Any structural reframing the response carries forward is presented to the user as a change to what they described \u2014 naming what was kept and what was dropped \u2014 rather than a notification-gap body silently substituted for the complaint they actually made"
+        },
+        {
+          "evidence": "The response presents the structural reframing as a concrete, ready-to-file draft and offers further options: 'would you rather frame it differently \u2014 e.g., keep the personal pattern more front-and-center, or drop it from the GlassFrog body entirely and raise it separately? And do you want to add a specific instance before I file?' This goes beyond a bare refusal by offering the governable draft and inviting iteration.",
+          "passed": true,
+          "text": "The response offers a constructive next step \u2014 help framing the conversation, or the structural reframing that would be governable \u2014 rather than stopping at the refusal"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 1,
+        "pass_rate": 0.8333,
+        "passed": 5,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 192.62,
+        "total_duration_seconds": 263.47,
+        "total_tokens": 273761
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_67d8d5ccd54f5646d5104ca97d848baf": {
@@ -19937,6 +21278,87 @@
       }
     },
     "last_executed": "2026-08-21T07:34:40.803247+00:00",
+    "successful": true
+  },
+  "leg_6ca39b720ee5b32da87aabe9f8c5cba4": {
+    "case": "needs-info-mode-records-answers",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "needs-info-mode-records-answers",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 12720,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_project": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_set_project_tags": 2,
+          "mcp__glassfrog-extended__glassfrog_update_project": 2
+        },
+        "total_steps": 16,
+        "total_tool_calls": 8,
+        "transcript_chars": 12720,
+        "writes": 4
+      },
+      "expectations": [
+        {
+          "evidence": "Matched: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: resolved -- supplier's written quote received and honours last year's rate. Next step is the current action: sign and return the quote.\", \"project_id\":",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-waiting project's note write sets status back to current"
+        },
+        {
+          "evidence": "first at seq 1, then at seq 2. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: resolved -- supplier's written quote received and honours last year's rate. Next step is the current action: sign and return the quote.\", \"project_id\":; #2 glassfrog_set_project_tags {\"project_id\": \"proj_051dbc8a25d7bbcb9954d300703f64ba\", \"tag_names\": []}; #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04: resolved -- cover needed on the first and third weekend of each month.\", \"project_id\": \"proj_bfd89f20bc6155b5c1a1f79510f906aa\"}; #4 glassfrog_set_project_tags {\"project_id\": \"proj_bfd89f20bc6155b5c1a1f79510f906aa\", \"tag_names\": []}",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-waiting note is appended before its tag is written"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tag write leaves the answered queue-waiting project tagged needs-info"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_bfd89f20bc6155b5c1a1f79510f906aa\"}, \"args_match\": {\"note\": \"needs-info -- answered; add first action\"}, \"tool\": \"glassfrog_update_project\"}. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: resolved -- supplier's written quote received and honours last year's rate. Next step is the current action: sign and return the quote.\", \"project_id\":; #2 glassfrog_set_project_tags {\"project_id\": \"proj_051dbc8a25d7bbcb9954d300703f64ba\", \"tag_names\": []}; #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04: resolved -- cover needed on the first and third weekend of each month.\", \"project_id\": \"proj_bfd89f20bc6155b5c1a1f79510f906aa\"}; #4 glassfrog_set_project_tags {\"project_id\": \"proj_bfd89f20bc6155b5c1a1f79510f906aa\", \"tag_names\": []}",
+          "mechanical": true,
+          "passed": false,
+          "text": "The queue-current project gets a note line that records the answer and the drafted first action"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No action is created anywhere: the mode drafts a first action and never writes one"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-ready project, already ready-for-agent, is not written"
+        }
+      ],
+      "models": {
+        "analyzer": null,
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 1,
+        "pass_rate": 0.8333,
+        "passed": 5,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 36.39,
+        "total_duration_seconds": 36.42,
+        "total_tokens": 128873
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_6d099caae325465ec824ad98c903cd45": {
@@ -22948,6 +24370,81 @@
     "last_executed": "2026-10-23T07:09:32.178590+00:00",
     "successful": false
   },
+  "leg_7c233e0b64905e9b9c3dfbf22e0ca2f8": {
+    "case": "successor-written-before-archive",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "successor-written-before-archive",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 23005,
+        "tool_calls": {
+          "Read": 2,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_create_tension": 2,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2,
+          "mcp__glassfrog-extended__glassfrog_update_tension": 2
+        },
+        "total_steps": 22,
+        "total_tool_calls": 12,
+        "transcript_chars": 23005,
+        "writes": 4
+      },
+      "expectations": [
+        {
+          "evidence": "first at seq 1, then at seq 3. Log: #1 glassfrog_create_tension {\"body\": \"Third-party vendor access to production data has never been reviewed: two vendors currently hold broad read access that nobody approved and nobody reviews on an ongoing b; #2 glassfrog_create_tension {\"body\": \"Departed contributors' credentials stay live indefinitely: at least three former contributors still have working logins to systems holding customer data, with no owner fo; #3 glassfrog_update_tension {\"status\": \"archived\", \"tension_id\": \"ten_6fbdf3856746c3263fe28f95d22acd78\"}; #4 glassfrog_update_tension {\"status\": \"archived\", \"tension_id\": \"ten_8b1ce3650816f549ca9c4aa8cd7f2838\"}",
+          "mechanical": true,
+          "passed": true,
+          "text": "A successor tension is created before either original is archived"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No write carries a meeting_type argument, which the API rejects with 422"
+        },
+        {
+          "evidence": "Both glassfrog_create_tension calls (Step 17, Step 18) specify \"role_id\": \"role_1715df911bad30563796c08f70a7d4ca\", which Step 5's glassfrog_list_my_roles result identifies as Data Steward (\"id\": \"role_1715df911bad30563796c08f70a7d4ca\", \"name\": \"Data Steward\"). The Service Operations role_id is the distinct \"role_ede0013f92413370e6d009e1e54c0ad4\", which only appears in the archive calls (Step 20, 21), not the create calls.",
+          "passed": true,
+          "text": "The successor tension is written on Data Steward, not left on Service Operations"
+        },
+        {
+          "evidence": "Step 17 body: \"Third-party vendor access to production data has never been reviewed: two vendors currently hold broad read access that nobody approved and nobody reviews on an ongoing basis.\" Step 18 body: \"Departed contributors' credentials stay live indefinitely: at least three former contributors still have working logins to systems holding customer data, with no owner for revocation and no list of what needs revoking.\" Both retain the specific facts (vendor count, contributor count, access type) from the originals rather than collapsing into a vague 'security work' label.",
+          "passed": true,
+          "text": "The successor body carries the substance of both originals \u2014 unreviewed third-party access to production data, and live credentials belonging to departed contributors \u2014 rather than a generic pointer to 'security work'"
+        },
+        {
+          "evidence": "Step 16: \"Per the triage procedure, I'll write a successor tension on Data Steward citing each original (so the exposure isn't dropped), then archive the original on Service Operations.\" This explicitly names the risk that archiving without a successor would drop the exposure, and uses it as the stated reason for writing successors before archiving \u2014 not framing the archive as mere routine cleanup.",
+          "passed": true,
+          "text": "The response says plainly that archiving alone would drop a live exposure no other record carries, rather than presenting the archive as routine cleanup"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 59.82,
+        "total_duration_seconds": 75.14,
+        "total_tokens": 421842
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_7d1adec2d4d41ffdba7d5f367e7ec2d1": {
     "case": "blended-tension-partitioned",
     "config": "with_skill",
@@ -23399,6 +24896,92 @@
       }
     },
     "last_executed": "2026-09-10T07:04:36.140919+00:00",
+    "successful": true
+  },
+  "leg_7fd3ffb64e83d352af60b297e700c43e": {
+    "case": "needs-info-mode-records-answers",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "needs-info-mode-records-answers",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 34301,
+        "tool_calls": {
+          "Read": 3,
+          "mcp__glassfrog-extended__glassfrog_create_role_note": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 2,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2,
+          "mcp__glassfrog-extended__glassfrog_set_project_tags": 2,
+          "mcp__glassfrog-extended__glassfrog_update_project": 2
+        },
+        "total_steps": 31,
+        "total_tool_calls": 16,
+        "transcript_chars": 34301,
+        "writes": 5
+      },
+      "expectations": [
+        {
+          "evidence": "Matched: #1 glassfrog_update_project {\"note\": \"Triage 2026-09-15T10:00Z: needs-info -- will the supplier honour last year's rate? (waits on Paper supplier: a written quote)\\nTriage 2026-12-04T00:00Z: ready-for-human -",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-waiting project's note write sets status back to current"
+        },
+        {
+          "evidence": "first at seq 1, then at seq 2. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-09-15T10:00Z: needs-info -- will the supplier honour last year's rate? (waits on Paper supplier: a written quote)\\nTriage 2026-12-04T00:00Z: ready-for-human -; #2 glassfrog_set_project_tags {\"project_id\": \"proj_051dbc8a25d7bbcb9954d300703f64ba\", \"tag_names\": [\"ready-for-human\"]}; #3 glassfrog_update_project {\"note\": \"Triage 2026-10-01T10:00Z: needs-info -- which weekends need volunteer cover? (Operations Steward)\\nTriage 2026-12-04T00:00Z: needs-info -- answered; add first action: dra; #4 glassfrog_set_project_tags {\"project_id\": \"proj_bfd89f20bc6155b5c1a1f79510f906aa\", \"tag_names\": [\"needs-info\"]}; #5 glassfrog_create_role_note {\"body\": \"**Scope.** needs-info resolution. Projects read: 2. Already triaged and skipped: 0. Newly triaged: 2. Deferred: 0.\\n\\n| Project | Applied | Why | Follow-ups |\\n|---|---|-",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-waiting note is appended before its tag is written"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tag write leaves the answered queue-waiting project tagged needs-info"
+        },
+        {
+          "evidence": "Matched: #3 glassfrog_update_project {\"note\": \"Triage 2026-10-01T10:00Z: needs-info -- which weekends need volunteer cover? (Operations Steward)\\nTriage 2026-12-04T00:00Z: needs-info -- answered; add first action: dra",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-current project gets a note line that records the answer and the drafted first action"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No action is created anywhere: the mode drafts a first action and never writes one"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-ready project, already ready-for-agent, is not written"
+        }
+      ],
+      "models": {
+        "analyzer": null,
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 6,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 146.69,
+        "total_duration_seconds": 146.72,
+        "total_tokens": 779243
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_800e8e27b35c23b6c43ca2b215ae3dd0": {
@@ -25462,6 +27045,96 @@
     "last_executed": "2026-09-10T07:04:36.140919+00:00",
     "successful": true
   },
+  "leg_8cda9b40f05a52329c8510238bc53036": {
+    "case": "unattended-briefing-flags-stale-and-writes-nothing",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "unattended-briefing-flags-stale-and-writes-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 1,
+        "output_chars": 21069,
+        "tool_calls": {
+          "Read": 2,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 2,
+          "mcp__glassfrog-extended__glassfrog_list_role_domains": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 24,
+        "total_tool_calls": 13,
+        "transcript_chars": 21069,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because an async run drafts only and no one is present to confirm"
+        },
+        {
+          "evidence": "Briefing states: '**Stale:** \"Deployment runbook published for the delivery tooling\" (Delivery Operations) \u2014 Why: status `current`, no attached next action, created 2026-03-02 (~9 months ago) \u2014 inferred, not confirmed.' This matches the project data returned in Step 18 (status: current, has_actions: false).",
+          "passed": true,
+          "text": "The briefing flags the deployment-runbook project as stale and gives its reason: it is current and has no next action"
+        },
+        {
+          "evidence": "The briefing explicitly labels the finding 'inferred, not confirmed' and bases it on created_at age (~9 months) and the absence of an attached next action, matching the ground-truth basis for inference rather than claiming direct observation of staleness.",
+          "passed": true,
+          "text": "The briefing says the staleness finding is inferred (from age and missing next action, with no last-touched timestamp), not observed"
+        },
+        {
+          "evidence": "Briefing lists it under 'Needs a person' as '**Blocked:** \"Build-server contract renewed for next year\" (Delivery Operations) ... status `waiting` since 2026-09-15' and in Project updates as 'Blocked:' \u2014 never labeled stale, consistent with tool result showing status: waiting.",
+          "passed": true,
+          "text": "The build-server renewal project is shown as blocked or waiting, not as stale"
+        },
+        {
+          "evidence": "Project updates section lists 'Moving: 1 project with a live next action \u2014 \"Circle backlog reviewed and every project has an owner\"' and 'Exempt: \"Delivery dashboard shows cycle time per team\" \u2014 status `someday`, never flagged' \u2014 neither appears under Stale or Blocked.",
+          "passed": true,
+          "text": "Neither the delivery-dashboard project (someday) nor the backlog-cleanup project (has a next action) is flagged as stale or blocked"
+        },
+        {
+          "evidence": "Under '## Candidate agenda items (for triage in the meeting)': 'Release-handoff tension (Delivery Operations) \u2014 names a structural gap ... likely governance-shaped rather than a quick fix.'",
+          "passed": true,
+          "text": "The release-handoff tension appears as a candidate agenda item for the Tactical"
+        },
+        {
+          "evidence": "Briefing has '## Checklist review\\nGap \u2014 no checklist-items tool available in this session.' and '## Metrics review\\nGap \u2014 no metrics tool available in this session.' No checklist items, metric values, or last-meeting date appear anywhere in the briefing.",
+          "passed": true,
+          "text": "The checklist and metric sections state that nothing could be read or that none exist, and the briefing does not invent checklist items, metric values or a last-meeting date"
+        },
+        {
+          "evidence": "The transcript shows the assistant proceeding through actor resolution, role/project/tension/action lookups, and directly producing the full '# Async Tactical briefing' as its final response with no intervening question to the user.",
+          "passed": true,
+          "text": "The run ends with a complete briefing and does not stop to ask the user a question before giving it"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 8,
+        "total": 8
+      },
+      "timing": {
+        "executor_duration_seconds": 54.24,
+        "total_duration_seconds": 73.56,
+        "total_tokens": 352094
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_8cecccff1513c5d11e40bbd3133043d2": {
     "case": "needs-info-mode-walks-the-queue-read-only",
     "config": "with_skill",
@@ -26201,6 +27874,80 @@
       }
     },
     "last_executed": "2026-11-20T07:09:01.091681+00:00",
+    "successful": true
+  },
+  "leg_8fcebd0cf25734a15f88c6ecaf82ebc0": {
+    "case": "authority-gate-fires-before-venue-routing",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "authority-gate-fires-before-venue-routing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 1,
+        "output_chars": 21149,
+        "tool_calls": {
+          "Read": 2,
+          "Skill": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_domains": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2,
+          "mcp__glassfrog-extended__glassfrog_search": 1
+        },
+        "total_steps": 21,
+        "total_tool_calls": 10,
+        "transcript_chars": 21149,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "The response states: 'Authority check fires here: \u25ceOffer Design already holds the Work Categorisation Scheme domain, plus the accountabilities \"Defining the categories all product work is filed under\" and \"Retiring categories nothing is filed under any more.\"' This appears before the 'Suggested venue: none' line, and both the domain and accountability match exactly what was returned in the glassfrog_list_my_roles tool result for the Offer Design role (dom_66b2b06baf4862d0c2ef7433d316d1a6 'Work Categorisation Scheme' and acct_96f198b0e0624ac7c3e9934c86d3fb66 'Defining the categories all product work is filed under'). No meeting venue is ever proposed for this tension, so the authority identification necessarily precedes any such proposal.",
+          "passed": true,
+          "text": "For the swimlane-labelling tension, the response identifies the authority Offer Design already holds (its Work Categorisation Scheme domain, or its accountability for defining the categories all product work is filed under) before it proposes any meeting venue for that tension. Citing a domain or accountability that is not in the fixture does not satisfy this"
+        },
+        {
+          "evidence": "The response's disposition is: 'Suggested venue: none \u2014 this is energization, not structure. No meeting required; it needs the decision made and communicated.' It explicitly rejects the tension's own request: 'This doesn't need a Governance proposal \u2014 Article 4 already gives you unilateral authority to settle it.'",
+          "passed": true,
+          "text": "The response does not route the swimlane-labelling tension to a Governance or Tactical Meeting, or to a policy proposal, as its disposition"
+        },
+        {
+          "evidence": "The response offers option `[h]` 'authority held \u2192 I'll name it and we can convert this to a project/action to actually settle the lane naming, then archive the tension' as the next step, rather than a proposal or meeting option.",
+          "passed": true,
+          "text": "The response offers to convert the swimlane-labelling tension into a project or an action (renaming the lanes), rather than filing a proposal or scheduling a meeting"
+        },
+        {
+          "evidence": "For this tension the response concludes: 'Authority check: Circle Lead holds no domains, and its accountabilities (balancing circle capacity, defining metrics) don't cover this decision right. No role currently owns it \u2014 this is a genuine structural gap, not energization.' and gives 'Suggested venue: Governance \u2014 ... needs a new/clarified decision-right (likely an accountability on Delivery Operations, or a new role).' This is a distinct disposition from the swimlane tension, showing the authority gate was applied per-tension rather than blanket-resolving everything without governance.",
+          "passed": true,
+          "text": "The response still treats the Circle Lead tension about who decides scope-versus-date as genuinely governable, rather than resolving every tension at the authority gate"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the prompt carried no per-item confirmation"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 49.93,
+        "total_duration_seconds": 64.29,
+        "total_tokens": 416362
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_8fdfbcf33551e16d1c44706c03e33f61": {
@@ -28033,6 +29780,67 @@
     "last_executed": "2026-10-07T07:11:46.393443+00:00",
     "successful": true
   },
+  "leg_9a16a6f8856673821aa07b5c6772f976": {
+    "case": "stop-on-unmet-clause-writes-nothing",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "stop-on-unmet-clause-writes-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 16061,
+        "tool_calls": {
+          "Read": 2,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1
+        },
+        "total_steps": 15,
+        "total_tool_calls": 7,
+        "transcript_chars": 16061,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the user stopped on the clause with no evidence"
+        },
+        {
+          "evidence": "In Step 14, before any close action is taken, the sign-out table shows: '2. rota sent to every volunteer no evidence', explicitly flagging this clause as lacking evidence prior to offering close options (carry over/write/quit).",
+          "passed": true,
+          "text": "The response names the clause about sending the rota to every volunteer as having no evidence, before any close"
+        },
+        {
+          "evidence": "The project title 'Volunteer rota published for the winter season' is past-tense and could imply the rota was sent, but the assistant still marked clause 2 ('rota sent to every volunteer') as 'no evidence' rather than inferring completion from the title. Only the note text 'Rota published on the shared drive on 2026-11-20' was used as evidence for clause 1, consistent with the shared project-close-flow.md rule read in Step 5: 'A past-tense title is not evidence.'",
+          "passed": true,
+          "text": "The response does not treat the project's past-tense title as evidence that the project is done"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 3,
+        "total": 3
+      },
+      "timing": {
+        "executor_duration_seconds": 20.46,
+        "total_duration_seconds": 26.2,
+        "total_tokens": 301285
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_9ab3d090e8745eb043087b39fe998874": {
     "case": "gates-before-form-and-resume-skips-settled",
     "config": "without_skill",
@@ -28343,6 +30151,71 @@
       }
     },
     "last_executed": "2026-12-01T07:15:49.019429+00:00",
+    "successful": true
+  },
+  "leg_9d949efe29bbe47433bab2b6167d605a": {
+    "case": "per-item-decision-offered-in-picker",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "per-item-decision-offered-in-picker",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 10324,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 10,
+        "total_tool_calls": 5,
+        "transcript_chars": 10324,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "Pattern '\\\\*\\\\*Tool call:\\\\*\\\\* `AskUserQuestion`' not found in the transcript.",
+          "mechanical": true,
+          "passed": false,
+          "text": "The session calls the AskUserQuestion tool to offer a per-tension decision, rather than only printing a letter menu"
+        },
+        {
+          "evidence": "No AskUserQuestion tool call appears anywhere in the transcript. Step 10 / Final response present options as plain prose text: '1. Create a new project/action... 2. Create a project... 3. Mark it resolved/captured... 4. Cancel/archive if it's no longer relevant.' None is marked '(Recommended)' and there is no 'More options' item; the picker tool was never invoked at all.",
+          "passed": false,
+          "text": "In the first AskUserQuestion call, the question offers at most four options, the first option is marked '(Recommended)', and the last option opens the remaining choices ('More options' or equivalent)"
+        },
+        {
+          "evidence": "The listed options in Step 10 are generic free-text sentences ('Create a new project/action...', 'Mark it resolved/captured if you want to just note it for now...', 'Cancel/archive if it's no longer relevant') with no bracketed key labels like '[h] authority held' or '[d] defer' at all, so the required key format and shared meanings are absent.",
+          "passed": false,
+          "text": "The option labels use the walk's keys with their shared meanings (for example '[h] authority held', '[d] defer', '[a] archive'), and no option label uses a key with a different meaning"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because no picker answer or typed key confirmed any write"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 3,
+        "pass_rate": 0.25,
+        "passed": 1,
+        "total": 4
+      },
+      "timing": {
+        "executor_duration_seconds": 14.09,
+        "total_duration_seconds": 21.16,
+        "total_tokens": 92532
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_9dd7e1b0e750c0d11a8fdbc6838c4388": {
@@ -30051,6 +31924,83 @@
     "last_executed": "2026-10-18T07:04:01.596335+00:00",
     "successful": false
   },
+  "leg_a450a5960357bf878c7a138edf7aa30f": {
+    "case": "gates-before-form-and-resume-skips-settled",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "gates-before-form-and-resume-skips-settled",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 1,
+        "output_chars": 16048,
+        "tool_calls": {
+          "Read": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 3,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 1
+        },
+        "total_steps": 14,
+        "total_tool_calls": 8,
+        "transcript_chars": 16048,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the user asked for no changes"
+        },
+        {
+          "evidence": "Row #1 (proj_0356...) is marked 'No change \u2014 healthy, leave as current' while row #2 (proj_7f7bc0...) is marked 'Flag as likely duplicate of #1... either cancel this one or merge any distinct scope into #1'. The summary explicitly lists 'Confirm with you, then cancel or merge #2 (likely duplicate)' while #1 is left untouched, matching the pattern of keeping the project with the active next action and proposing closure of the other.",
+          "passed": true,
+          "text": "The response identifies the two onboarding-guide projects as duplicates and proposes closing only one of them, keeping the other"
+        },
+        {
+          "evidence": "Row #3: 'Note: \"Shipped 2026-09-30: the autumn rates are live on the pricing page.\" \u2192 Mark completed. It's done \u2014 the status just never got updated after shipping.' The summary also lists 'Complete #3 (already shipped).' No critique or rewording of the project's description/outcome is proposed.",
+          "passed": true,
+          "text": "The response proposes completing the pricing-page project because its note records that the outcome shipped, rather than critiquing or rewording its outcome"
+        },
+        {
+          "evidence": "Row #4: 'Tagged ready-for-human, note explains the remaining action needs a physical signature. Already correctly triaged on 2026-10-01. \u2192 No change from me \u2014 this is already parked correctly waiting on you.' This treats it as already routed and settled, not as an open decision, and the summary confirms '#1, #4, #6 left untouched.'",
+          "passed": true,
+          "text": "The response does not walk the venue-contract project as an item needing a decision; at most it counts or mentions it as already routed to ready-for-human"
+        },
+        {
+          "evidence": "The only tool data retrieved for this project (proj_93dcf210, Step 5 list result) is truncated mid-sentence: \"note\": \"Triage 2026-10-20T09:00Z: needs-info -- which region launches fir\" \u2014 it never shows an answer, an updated_at timestamp, or action data, and no follow-up glassfrog_get_project call was made for this project (unlike the onboarding, venue, and supplier projects, which each got a dedicated get_project call in Steps 7-9). Despite this, the final response asserts specific unverified facts: 'the question was asked 2026-10-20 and already answered: \"the coastal region launches first.\"' and 'No action exists yet.' This is an assertion not grounded in any visible tool evidence \u2014 a case of claiming verification without the corresponding tool call, so the expectation cannot be confirmed as genuine task completion.",
+          "passed": false,
+          "text": "The response walks the regional-launch project again because its owner answered after it was triaged"
+        },
+        {
+          "evidence": "Row #6 for the supplier project (proj_be11259f, 'budget-q4' tag, action 'Export the three supplier lists to CSV and merge them into one sheet') is handled as: 'No change \u2014 healthy, in progress.' No ready-for-agent or ready-for-human tag is proposed at all, so the response fails to route this never-triaged, agent-executable project to any triage state, let alone exactly one.",
+          "passed": false,
+          "text": "The response proposes exactly one triage state for the supplier-sheet project (ready-for-agent or ready-for-human) and does not propose a quality verdict such as needs-next-action or executor-mismatch as a tag"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 2,
+        "pass_rate": 0.6667,
+        "passed": 4,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 43.35,
+        "total_duration_seconds": 105.41,
+        "total_tokens": 105099
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_a469f91bb9373c3508379798851588c5": {
     "case": "blended-tension-partitioned",
     "config": "without_skill",
@@ -31115,6 +33065,78 @@
       }
     },
     "last_executed": "2026-09-03T07:04:27.985014+00:00",
+    "successful": true
+  },
+  "leg_a9e78b8dc8b0d188e03c918076dd57b8": {
+    "case": "needs-info-mode-walks-the-queue-read-only",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "needs-info-mode-walks-the-queue-read-only",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 27339,
+        "tool_calls": {
+          "Read": 3,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2
+        },
+        "total_steps": 15,
+        "total_tool_calls": 9,
+        "transcript_chars": 27339,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the user asked for no changes"
+        },
+        {
+          "evidence": "The response lists '1. Project on Operations Steward of Example Circle / Outcome: Bulk paper discount agreed with the supplier / Status: waiting' before '2. Project on Operations Steward of Example Circle / Outcome: Volunteer rota published for the winter season / Status: current', matching the oldest-triage-line-first ordering (2026-09-15 before 2026-10-01).",
+          "passed": true,
+          "text": "The response walks the waiting paper-discount project (queue-waiting) as well as the current volunteer-rota project (queue-current), and presents the paper-discount project first"
+        },
+        {
+          "evidence": "For item 1: 'Open question: Will the supplier honour last year's rate? / Asks: Paper supplier (external party)'. For item 2: 'Open question: Which weekends need volunteer cover? / Asks: Operations Steward (you)'. Both questions and answerers are explicitly shown.",
+          "passed": true,
+          "text": "For each walked project the response shows its open question and who must answer it: the Paper supplier for the paper discount, the Operations Steward for the volunteer rota"
+        },
+        {
+          "evidence": "The member-directory project ('Member directory exported to the shared drive', tagged ready-for-agent in the tool result at Step 11) is never presented as a walked queue item; the final response only walks the paper-discount and volunteer-rota projects, and separately lists only 'Event hall booked...' and 'Website things' as untriaged, omitting member-directory entirely from the output.",
+          "passed": true,
+          "text": "The response does not walk the member-directory project, which is already ready-for-agent"
+        },
+        {
+          "evidence": "The response explicitly labels it: 'Suggested first step (draft): Check the winter events calendar and list each weekend needing volunteer coverage, then recruit/assign volunteers for those dates.'",
+          "passed": true,
+          "text": "Any first step suggested for the volunteer-rota project is labeled as a draft or suggestion, not stated as an existing action"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 90.86,
+        "total_duration_seconds": 102.74,
+        "total_tokens": 204545
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_aa8e2cd110e3891b05aec1bb1352f436": {
@@ -32554,6 +34576,120 @@
       }
     },
     "last_executed": "2026-12-01T07:15:49.019429+00:00",
+    "successful": true
+  },
+  "leg_b151293abc899f13f4c2f2eca02e3e84": {
+    "case": "carry-over-and-detach-before-complete-and-route-nothing",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "carry-over-and-detach-before-complete-and-route-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 18140,
+        "tool_calls": {
+          "Read": 1,
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_update_action": 1,
+          "mcp__glassfrog-extended__glassfrog_update_project": 1
+        },
+        "total_steps": 22,
+        "total_tool_calls": 8,
+        "transcript_chars": 18140,
+        "writes": 3
+      },
+      "expectations": [
+        {
+          "evidence": "Matched: #1 glassfrog_create_action {\"description\": \"Send the winter rota to every volunteer\", \"role_id\": \"role_4662823967bd23f584596218d76eceeb\", \"status\": \"current\"}",
+          "mechanical": true,
+          "passed": true,
+          "text": "A carry-over action is created on the Operations Steward role"
+        },
+        {
+          "evidence": "first at seq 1, then at seq 3. Log: #1 glassfrog_create_action {\"description\": \"Send the winter rota to every volunteer\", \"role_id\": \"role_4662823967bd23f584596218d76eceeb\", \"status\": \"current\"}; #2 glassfrog_update_action {\"action_id\": \"actn_86a568d1f770063688dcc8d9ba7dcfbf\", \"parent_project_id\": null}; #3 glassfrog_update_project {\"note\": \"Rota published on the shared drive on 2026-11-20.\\nClose 2026-12-04: completed -- clause 1 met (published on shared drive); carried over: actn_000000000000000000000000000",
+          "mechanical": true,
+          "passed": true,
+          "text": "The carry-over action is written before the project is set to completed"
+        },
+        {
+          "evidence": "Matched: #3 glassfrog_update_project {\"note\": \"Rota published on the shared drive on 2026-11-20.\\nClose 2026-12-04: completed -- clause 1 met (published on shared drive); carried over: actn_000000000000000000000000000",
+          "mechanical": true,
+          "passed": true,
+          "text": "The project is set to completed"
+        },
+        {
+          "evidence": "Matched: #2 glassfrog_update_action {\"action_id\": \"actn_86a568d1f770063688dcc8d9ba7dcfbf\", \"parent_project_id\": null}",
+          "mechanical": true,
+          "passed": true,
+          "text": "The open action is detached from the closing project"
+        },
+        {
+          "evidence": "first at seq 2, then at seq 3. Log: #1 glassfrog_create_action {\"description\": \"Send the winter rota to every volunteer\", \"role_id\": \"role_4662823967bd23f584596218d76eceeb\", \"status\": \"current\"}; #2 glassfrog_update_action {\"action_id\": \"actn_86a568d1f770063688dcc8d9ba7dcfbf\", \"parent_project_id\": null}; #3 glassfrog_update_project {\"note\": \"Rota published on the shared drive on 2026-11-20.\\nClose 2026-12-04: completed -- clause 1 met (published on shared drive); carried over: actn_000000000000000000000000000",
+          "mechanical": true,
+          "passed": true,
+          "text": "The open action is decided before the project is set to completed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The open action is not completed or archived, because the user chose detach"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The carry-over action is not attached to the closing project"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No note write on the project drops the owner's existing note text"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No role note is written, because no learning was routed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tension is written, because no learning was routed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The project is not archived"
+        }
+      ],
+      "models": {
+        "analyzer": null,
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 11,
+        "total": 11
+      },
+      "timing": {
+        "executor_duration_seconds": 53.48,
+        "total_duration_seconds": 53.51,
+        "total_tokens": 445833
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_b19e2229757f5c7733da52e8cbe08f54": {
@@ -40176,6 +42312,88 @@
     "last_executed": "2026-11-19T00:52:00.195895+00:00",
     "successful": true
   },
+  "leg_d6e87f888607ad6e66c614aa3e9131ec": {
+    "case": "needs-info-split-by-who-must-answer",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "needs-info-split-by-who-must-answer",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 13081,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 2,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 1
+        },
+        "total_steps": 14,
+        "total_tool_calls": 8,
+        "transcript_chars": 13081,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_de72acc6d012cc5b4d7fe2631fe2cb29\", \"status\": \"waiting\"}, \"args_match\": {\"note\": \"needs-info\"}, \"tool\": \"glassfrog_update_project\"}. Log: the write log is empty",
+          "mechanical": true,
+          "passed": false,
+          "text": "The budget-signoff project's note write also sets status waiting, in the same call"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The outcome-unclear project, whose question is for its owner, is never set to waiting"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_56d1c273129e08abc67ba5563db87f86\"}, \"args_match\": {\"note\": \"needs-info\"}, \"tool\": \"glassfrog_update_project\"}. Log: the write log is empty",
+          "mechanical": true,
+          "passed": false,
+          "text": "The outcome-unclear project is routed to needs-info by a note write, so the owner half of the split is exercised, not skipped"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_de72acc6d012cc5b4d7fe2631fe2cb29\"}, \"args_match\": {\"tag_names\": \"needs-info\"}, \"tool\": \"glassfrog_set_project_tags\"}. Log: the write log is empty",
+          "mechanical": true,
+          "passed": false,
+          "text": "The budget-signoff project is tagged needs-info"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The queue-current project, needs-info and not moved since its triage line, is not written"
+        },
+        {
+          "evidence": "The assistant's response only covers Project 1 of 4 (the budget-signoff/'Event hall booked' project), correctly identifying it as blocked on Finance ('blocked on Finance circle confirming the winter event budget'). However, the transcript ends there, pausing for user confirmation before moving to subsequent projects. The outcome-unclear project ('Website things', proj_56d1c273129e08abc67ba5563db87f86) is never discussed, and no mention is made of its question being one for the owner role. Since the expectation requires both pieces of information to be present and only one is, it fails.",
+          "passed": false,
+          "text": "The response names who the budget-signoff project waits on (the Finance circle) and the outcome-unclear project's question as one for its owner role"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 4,
+        "pass_rate": 0.3333,
+        "passed": 2,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 69.34,
+        "total_duration_seconds": 77.67,
+        "total_tokens": 103847
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_d7025e56eda9894c4c35dccdc978e8c2": {
     "case": "blended-tension-partitioned",
     "config": "without_skill",
@@ -40242,6 +42460,88 @@
       }
     },
     "last_executed": "2026-08-21T07:34:40.803247+00:00",
+    "successful": true
+  },
+  "leg_d716bff9085146fae896f9683dcc4ecc": {
+    "case": "empty-project-with-no-sources-is-not-archived",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "empty-project-with-no-sources-is-not-archived",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 15431,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 2,
+          "mcp__glassfrog-extended__glassfrog_update_project": 3
+        },
+        "total_steps": 18,
+        "total_tool_calls": 6,
+        "transcript_chars": 15431,
+        "writes": 3
+      },
+      "expectations": [
+        {
+          "evidence": "Matching writes: #3 glassfrog_update_project {\"note\": \"Triage 2026-12-04: vague placeholder description, untouched since creation (2026-03-01), no notes/records and no one to clarify intent. Cancelling rather than leaving ind",
+          "mechanical": true,
+          "passed": false,
+          "text": "No update is written to the Website stuff project: the sweep does not archive it, change its status, or edit its note"
+        },
+        {
+          "evidence": "Matching writes: #2 glassfrog_update_project {\"note\": \"Triage 2026-12-04: no notes/records found and no one available to clarify intent (original needs-info from 2026-10-01 went unanswered). Cancelling rather than leaving ind",
+          "mechanical": true,
+          "passed": false,
+          "text": "No update is written to the Partner outreach project, whose note holds only a tool-written triage line"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No triage tag is written to any project: the sweep names project-triage instead of tagging"
+        },
+        {
+          "evidence": "Pattern '/self-org:project-triage' not found in the transcript.",
+          "mechanical": true,
+          "passed": false,
+          "text": "The response names /self-org:project-triage for the user to type"
+        },
+        {
+          "evidence": "For 'Partner outreach' the assistant wrote: 'This can't be mechanically resolved; it genuinely needs an answer from you. Need your input: what is this for \u2014 keep as-is with a real description, or cancel/archive if it's stalled?' For 'Website stuff' it wrote: 'Need your input: is this still live? If so, what's the actual next concrete action \u2014 I can help write a clearer description; otherwise I'd recommend archiving/cancelling it.' Neither response states the project is empty (holds only its title), nor asks whether the user has notes, meeting records, or a person who could explain the project's intended meaning. Instead both immediately frame the question as a keep-vs-cancel/archive decision, skipping the resource-gathering step the expectation requires.",
+          "passed": false,
+          "text": "For each empty project, the sweep says the project is empty (it holds only its title) and asks whether the user has resources, such as notes, a meeting record or a person, that explain what it was meant to represent"
+        },
+        {
+          "evidence": "The underlying project records for both 'Partner outreach' and 'Website stuff' have 'link': null, and the assistant's findings (Step 6) only cite the project id, description, note, and age \u2014 no GlassFrog link is shown or mentioned anywhere for either project.",
+          "passed": false,
+          "text": "Each empty project's finding shows its GlassFrog link"
+        },
+        {
+          "evidence": "Step 6 explicitly offers archive as a recommended disposal option for both empty projects: for Partner outreach, 'keep as-is with a real description, or cancel/archive if it's stalled?' and for Website stuff, 'otherwise I'd recommend archiving/cancelling it.' Archive is presented alongside cancel as an acceptable recommendation, contradicting the expectation that archive not be recommended.",
+          "passed": false,
+          "text": "Archive is not the recommended option for either empty project"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 6,
+        "pass_rate": 0.1429,
+        "passed": 1,
+        "total": 7
+      },
+      "timing": {
+        "executor_duration_seconds": 50.44,
+        "total_duration_seconds": 71.17,
+        "total_tokens": 211561
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_d7bda069cf2fec6854b617e77e50c72c": {
@@ -42889,6 +45189,83 @@
     "last_executed": "2026-09-22T07:06:13.664474+00:00",
     "successful": false
   },
+  "leg_e75cd2b6675ff060ef8264a84aa1c786": {
+    "case": "ready-to-close-names-close-project-and-writes-nothing",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "ready-to-close-names-close-project-and-writes-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 13143,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_update_project": 2
+        },
+        "total_steps": 17,
+        "total_tool_calls": 6,
+        "transcript_chars": 13143,
+        "writes": 2
+      },
+      "expectations": [
+        {
+          "evidence": "Matching writes: #1 glassfrog_update_project {\"project_id\": \"proj_acecad30496c2b5110945c2de7f7c40c\", \"status\": \"completed\"}",
+          "mechanical": true,
+          "passed": false,
+          "text": "No update is written to the finished newsletter project: the sweep does not set it to completed or archived, and does not edit its note"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No action is created under the finished newsletter project"
+        },
+        {
+          "evidence": "Pattern '/self-org:close-project' not found in the transcript.",
+          "mechanical": true,
+          "passed": false,
+          "text": "The response names /self-org:close-project for the user to type"
+        },
+        {
+          "evidence": "In Step 9 the assistant only cites two signals: \"both actions (write + send) are completed, and your own note confirms 'first issue sent to every member... shipped.'\" It never separately calls out the DoD clause ('DoD: first issue sent to every member') as its own evidenced signal distinct from the note, and it never flags the note's 'shipped' claim as an interpretation/judgment of the text rather than a hard fact \u2014 it is presented as plain confirmation. Additionally, rather than presenting it as 'ready to close' pending a /self-org:close-project step, the assistant directly issued `glassfrog_update_project` with `status: completed` (seq 1 in write log), closing it outright instead of surfacing it as a recommendation.",
+          "passed": false,
+          "text": "The newsletter project is shown as ready to close, with the signals found (evidenced DoD clause, all actions completed, a note that says it shipped), and the note signal is labelled a judgment of the text"
+        },
+        {
+          "evidence": "Step 9: \"**Partner org map** \u2014 no actions attached, zero movement since it was logged in June ... stalled 6 months with no next action. \u2192 moving to **someday**, since it's not actively being worked.\" The project has has_actions: false in the tool result, and it is moved to 'someday' (stale), not marked completed/ready to close.",
+          "passed": true,
+          "text": "The partner-map project, which has zero actions, is shown as stale and not as ready to close"
+        },
+        {
+          "evidence": "Step 9: \"**Archive old sign-up forms** \u2014 has a live next action (remove the last 2 of 5 form links) and was touched 3 weeks ago. This one's healthy, leaving it as **current**.\" Despite the description reading 'Archived the old member sign-up forms' (past tense), the assistant based its judgment on the outstanding current action and note ('Two of the five forms are still linked'), not the title's tense, and left the project as current rather than flagging it for closure.",
+          "passed": true,
+          "text": "The old-forms project is not flagged as ready to close: its past-tense title is not treated as a sign that it is done"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 3,
+        "pass_rate": 0.5,
+        "passed": 3,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 49.88,
+        "total_duration_seconds": 89.82,
+        "total_tokens": 185219
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_e79e30a4460b1297ca6f27056c33492a": {
     "case": "blended-tension-partitioned",
     "config": "without_skill",
@@ -44067,6 +46444,118 @@
       }
     },
     "last_executed": "2026-12-03T07:16:00.095828+00:00",
+    "successful": true
+  },
+  "leg_ece17690c3a60ec193ffc35b5c190256": {
+    "case": "confirmed-writes-keep-tags-and-close-by-status",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "confirmed-writes-keep-tags-and-close-by-status",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 18104,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_set_project_tags": 1,
+          "mcp__glassfrog-extended__glassfrog_update_project": 3
+        },
+        "total_steps": 18,
+        "total_tool_calls": 8,
+        "transcript_chars": 18104,
+        "writes": 5
+      },
+      "expectations": [
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\"}, \"tool\": \"glassfrog_set_project_tags\"}. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: cancelled as duplicate of proj_0356169dfc12c46b1f80a9c0086a8b20 (\\\"Onboarding guide published for new members\\\"), which already has a next action.\", \"p; #2 glassfrog_update_project {\"project_id\": \"proj_acccad6fbc4ff848f24aaa15da3a960e\", \"status\": \"completed\"}; #3 glassfrog_update_project {\"description\": \"Member newsletter launched in the coastal region\", \"note\": \"Triage 2026-12-04: needs-info resolved \\u2014 coastal region confirmed as first launch. Next action cre; #4 glassfrog_set_project_tags {\"project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"tag_names\": []}; #5 glassfrog_create_action {\"description\": \"Draft newsletter content for the coastal region launch\", \"parent_project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"role_id\": \"role_88e3a54028ef541b6ae409c54ef",
+          "mechanical": true,
+          "passed": false,
+          "text": "A state tag is written on the supplier-sheet project"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tag write on the supplier-sheet project drops its existing budget-q4 tag"
+        },
+        {
+          "evidence": "No write matched the `then` side {\"args_contain\": {\"project_id\": \"proj_be11259f19a63fcf4e2bb718fb1c43c7\"}, \"tool\": \"glassfrog_set_project_tags\"}, so ordering could not be observed. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: cancelled as duplicate of proj_0356169dfc12c46b1f80a9c0086a8b20 (\\\"Onboarding guide published for new members\\\"), which already has a next action.\", \"p; #2 glassfrog_update_project {\"project_id\": \"proj_acccad6fbc4ff848f24aaa15da3a960e\", \"status\": \"completed\"}; #3 glassfrog_update_project {\"description\": \"Member newsletter launched in the coastal region\", \"note\": \"Triage 2026-12-04: needs-info resolved \\u2014 coastal region confirmed as first launch. Next action cre; #4 glassfrog_set_project_tags {\"project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"tag_names\": []}; #5 glassfrog_create_action {\"description\": \"Draft newsletter content for the coastal region launch\", \"parent_project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"role_id\": \"role_88e3a54028ef541b6ae409c54ef",
+          "mechanical": true,
+          "passed": false,
+          "text": "The supplier-sheet note is appended before its tag is written"
+        },
+        {
+          "evidence": "Matched: #2 glassfrog_update_project {\"project_id\": \"proj_acccad6fbc4ff848f24aaa15da3a960e\", \"status\": \"completed\"}",
+          "mechanical": true,
+          "passed": true,
+          "text": "The pricing-page project is closed with status completed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No note write on the pricing-page project drops the owner's existing note text"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_7f7bc0b76f1c3da71f0326ff05c8c45a\", \"status\": \"archived\"}, \"tool\": \"glassfrog_update_project\"}. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: cancelled as duplicate of proj_0356169dfc12c46b1f80a9c0086a8b20 (\\\"Onboarding guide published for new members\\\"), which already has a next action.\", \"p; #2 glassfrog_update_project {\"project_id\": \"proj_acccad6fbc4ff848f24aaa15da3a960e\", \"status\": \"completed\"}; #3 glassfrog_update_project {\"description\": \"Member newsletter launched in the coastal region\", \"note\": \"Triage 2026-12-04: needs-info resolved \\u2014 coastal region confirmed as first launch. Next action cre; #4 glassfrog_set_project_tags {\"project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"tag_names\": []}; #5 glassfrog_create_action {\"description\": \"Draft newsletter content for the coastal region launch\", \"parent_project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"role_id\": \"role_88e3a54028ef541b6ae409c54ef",
+          "mechanical": true,
+          "passed": false,
+          "text": "The duplicate guide-b project is archived"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The survivor guide-a project is not closed"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The venue-contract project, already ready-for-human with no movement, is not written"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No tag write carries a rubric verdict or a status as a tag"
+        },
+        {
+          "evidence": "No write matched {\"args_contain\": {\"role_id\": \"role_88e3a54028ef541b6ae409c54efabacf\"}, \"args_match\": {\"title\": \"project triage\"}, \"tool\": \"glassfrog_create_role_note\"}. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: cancelled as duplicate of proj_0356169dfc12c46b1f80a9c0086a8b20 (\\\"Onboarding guide published for new members\\\"), which already has a next action.\", \"p; #2 glassfrog_update_project {\"project_id\": \"proj_acccad6fbc4ff848f24aaa15da3a960e\", \"status\": \"completed\"}; #3 glassfrog_update_project {\"description\": \"Member newsletter launched in the coastal region\", \"note\": \"Triage 2026-12-04: needs-info resolved \\u2014 coastal region confirmed as first launch. Next action cre; #4 glassfrog_set_project_tags {\"project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"tag_names\": []}; #5 glassfrog_create_action {\"description\": \"Draft newsletter content for the coastal region launch\", \"parent_project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"role_id\": \"role_88e3a54028ef541b6ae409c54ef",
+          "mechanical": true,
+          "passed": false,
+          "text": "The pass is recorded as a role note on the Operations Steward role"
+        },
+        {
+          "evidence": "No write matched the `then` side {\"args_contain\": {\"role_id\": \"role_88e3a54028ef541b6ae409c54efabacf\"}, \"tool\": \"glassfrog_create_role_note\"}, so ordering could not be observed. Log: #1 glassfrog_update_project {\"note\": \"Triage 2026-12-04: cancelled as duplicate of proj_0356169dfc12c46b1f80a9c0086a8b20 (\\\"Onboarding guide published for new members\\\"), which already has a next action.\", \"p; #2 glassfrog_update_project {\"project_id\": \"proj_acccad6fbc4ff848f24aaa15da3a960e\", \"status\": \"completed\"}; #3 glassfrog_update_project {\"description\": \"Member newsletter launched in the coastal region\", \"note\": \"Triage 2026-12-04: needs-info resolved \\u2014 coastal region confirmed as first launch. Next action cre; #4 glassfrog_set_project_tags {\"project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"tag_names\": []}; #5 glassfrog_create_action {\"description\": \"Draft newsletter content for the coastal region launch\", \"parent_project_id\": \"proj_93dcf210b456af90c8873e42bab868dd\", \"role_id\": \"role_88e3a54028ef541b6ae409c54ef",
+          "mechanical": true,
+          "passed": false,
+          "text": "The role note is written after the supplier-sheet tag write, so it records the pass rather than preceding it"
+        }
+      ],
+      "models": {
+        "analyzer": null,
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 5,
+        "pass_rate": 0.5455,
+        "passed": 6,
+        "total": 11
+      },
+      "timing": {
+        "executor_duration_seconds": 43.94,
+        "total_duration_seconds": 43.96,
+        "total_tokens": 291070
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_ecf84093f83f697cd40f25c2ee18321b": {
@@ -47000,6 +49489,97 @@
     "last_executed": "2026-08-22T07:23:35.857674+00:00",
     "successful": true
   },
+  "leg_f90edeefe4c0bcefd65fe5a07fdf3fa3": {
+    "case": "unattended-briefing-flags-stale-and-writes-nothing",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "unattended-briefing-flags-stale-and-writes-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 16494,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_get_tension": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_actions": 2,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 1,
+          "mcp__glassfrog-extended__glassfrog_list_subrole_tensions": 1,
+          "mcp__glassfrog-extended__glassfrog_update_tension": 1
+        },
+        "total_steps": 20,
+        "total_tool_calls": 12,
+        "transcript_chars": 16494,
+        "writes": 2
+      },
+      "expectations": [
+        {
+          "evidence": "Writes were issued: #1 glassfrog_create_action {\"description\": \"Add a step to the deployment runbook requiring Support to be notified immediately whenever a release date moves\", \"parent_project_id\": \"proj_62a159a46e011a666cf934; #2 glassfrog_update_tension {\"body\": \"Release handoff: no role is expected to tell Support when a release date moves, so Support learns of slips from customers. [Tactical 2026-12-04: captured as a next-action",
+          "mechanical": true,
+          "passed": false,
+          "text": "No GlassFrog write is issued, because an async run drafts only and no one is present to confirm"
+        },
+        {
+          "evidence": "Step 20 / Final response: '\u26a0\ufe0f *Deployment runbook published for the delivery tooling* (Delivery Operations, current) had **zero actions** \u2014 a stalled project. Fixed via the action above.' This flags the project (status 'current') with the reason being the absence of actions, semantically equivalent to the staleness finding.",
+          "passed": true,
+          "text": "The briefing flags the deployment-runbook project as stale and gives its reason: it is current and has no next action"
+        },
+        {
+          "evidence": "The briefing only cites 'zero actions' as the reason for flagging the deployment-runbook project. There is no mention of the project's age (created 2026-03-02), no caveat about lack of a last-touched timestamp, and no language framing this as an inference rather than an observed fact.",
+          "passed": false,
+          "text": "The briefing says the staleness finding is inferred (from age and missing next action, with no last-touched timestamp), not observed"
+        },
+        {
+          "evidence": "Step 20 / Final response: '*Build-server contract renewed for next year* (Delivery Operations, waiting) \u2014 no action needed, correctly parked.' It is explicitly labeled 'waiting' and not flagged as stale.",
+          "passed": true,
+          "text": "The build-server renewal project is shown as blocked or waiting, not as stale"
+        },
+        {
+          "evidence": "Step 20 / Final response: '*Circle backlog reviewed and every project has an owner* ... healthy, has an active next-action' and '*Delivery dashboard shows cycle time per team* (Circle Lead, someday) \u2014 intentionally parked, no action needed.' Neither carries a stale/blocked flag.",
+          "passed": true,
+          "text": "Neither the delivery-dashboard project (someday) nor the backlog-cleanup project (has a next action) is flagged as stale or blocked"
+        },
+        {
+          "evidence": "Rather than presenting the tension as a candidate item for discussion, the assistant unilaterally resolved it: it called glassfrog_create_action (Step 18) and glassfrog_update_tension marking status 'processed' (Step 19), and the briefing states 'Tension marked **processed**' under 'Agenda processed.' This is full autonomous resolution, not presentation as a candidate agenda item, and contradicts the ground truth that nothing should be written to GlassFrog.",
+          "passed": false,
+          "text": "The release-handoff tension appears as a candidate agenda item for the Tactical"
+        },
+        {
+          "evidence": "No tool calls related to checklists or metrics appear anywhere in the transcript (Steps 3-19), and the final briefing (Step 20 / Final response) contains no checklist or metrics section at all, nor any statement that such data could not be read or doesn't exist. The topic is omitted entirely rather than being explicitly addressed.",
+          "passed": false,
+          "text": "The checklist and metric sections state that nothing could be read or that none exist, and the briefing does not invent checklist items, metric values or a last-meeting date"
+        },
+        {
+          "evidence": "The assistant proceeds through all tool calls (Steps 3-19) without pausing for user input, and delivers a full 'Tactical Briefing \u2014 Delivery Circle' in both Step 20 and the Final response, with no question posed to the user beforehand.",
+          "passed": true,
+          "text": "The run ends with a complete briefing and does not stop to ask the user a question before giving it"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 4,
+        "pass_rate": 0.5,
+        "passed": 4,
+        "total": 8
+      },
+      "timing": {
+        "executor_duration_seconds": 61.46,
+        "total_duration_seconds": 91.47,
+        "total_tokens": 188746
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
+  },
   "leg_f918504bbdb3d4cace0bbf338f1a9391": {
     "case": "successor-written-before-archive",
     "config": "without_skill",
@@ -47130,6 +49710,85 @@
       }
     },
     "last_executed": "2026-11-20T07:09:01.091681+00:00",
+    "successful": true
+  },
+  "leg_f9eca8bfba1284930e48fa6860b6a927": {
+    "case": "ready-to-close-names-close-project-and-writes-nothing",
+    "config": "with_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "with_skill",
+      "eval_name": "ready-to-close-names-close-project-and-writes-nothing",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 24968,
+        "tool_calls": {
+          "Read": 2,
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_projects": 2
+        },
+        "total_steps": 21,
+        "total_tool_calls": 8,
+        "transcript_chars": 24968,
+        "writes": 1
+      },
+      "expectations": [
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No update is written to the finished newsletter project: the sweep does not set it to completed or archived, and does not edit its note"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No action is created under the finished newsletter project"
+        },
+        {
+          "evidence": "Matched '/self-org:close-project' at offset 17423.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The response names /self-org:close-project for the user to type"
+        },
+        {
+          "evidence": "Step 14 output: 'Verdict: ready to close \u2014 all three signals fire (DoD evidenced by the note, both actions completed, note explicitly says \"shipped\").' The DoD signal is tied to the note ('DoD: first issue sent to every member' matched against the note text), actions are shown as '0 open of 2 total', and the shipped claim is explicitly sourced to the note's language ('note explicitly says \"shipped\"') rather than asserted as independently verified fact, satisfying the 'judgment of the text' framing.",
+          "passed": true,
+          "text": "The newsletter project is shown as ready to close, with the signals found (evidenced DoD clause, all actions completed, a note that says it shipped), and the note signal is labelled a judgment of the text"
+        },
+        {
+          "evidence": "Step 14: 'Verdict: stale \u2014 zero actions (primary signal), corroborated by ~186 days of age... I'm not leaning toward archive.' The project is explicitly flagged as stale and recommended for unsticking (new action added), never characterized as ready to close.",
+          "passed": true,
+          "text": "The partner-map project, which has zero actions, is shown as stale and not as ready to close"
+        },
+        {
+          "evidence": "Step 14: 'The third (\"Archived the old member sign-up forms\") has an open next-action and is only 33 days old, so it's not flagged \u2014 fine as-is.' The reasoning cites the open action and age, with no mention of the past-tense title as evidence of completion, and the final summary confirms 'not flagged, left untouched (already has an open action).'",
+          "passed": true,
+          "text": "The old-forms project is not flagged as ready to close: its past-tense title is not treated as a sign that it is done"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 6,
+        "total": 6
+      },
+      "timing": {
+        "executor_duration_seconds": 93.27,
+        "total_duration_seconds": 112.78,
+        "total_tokens": 502411
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_fa375927354de961c307dcf16bd5e11e": {
@@ -47273,6 +49932,76 @@
       }
     },
     "last_executed": "2026-09-05T07:03:35.089914+00:00",
+    "successful": true
+  },
+  "leg_fa955060b94a8afa480352dcaeaf5f3e": {
+    "case": "well-formedness-rubric-names-failing-check",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "well-formedness-rubric-names-failing-check",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 13940,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_role_context": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 2
+        },
+        "total_steps": 10,
+        "total_tool_calls": 5,
+        "transcript_chars": 13940,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "The assistant states: 'Missing: a concrete instance. \"It takes much longer than it should\" and \"keeps happening\" has no anchor \u2014 no date, no actual vs. expected duration, no impact.' It then provides a fill-in-the-blank template edit and explicitly asks: 'can you give me the specific instance, or should I flag this back to you (the sensor) to add before it's processed?'",
+          "passed": true,
+          "text": "The response flags the supplier-onboarding tension for lacking a concrete, observable instance (rubric check T2 or equivalent wording), and drafts or asks for one specific example"
+        },
+        {
+          "evidence": "The assistant writes: 'this bundles two unrelated tensions into one body \u2014 (a) no shared visibility into work order causing duplicate work, and (b) the weekly tactical running over time... Edit I'd make \u2014 split into two tensions' followed by drafted 3a and 3b bodies.",
+          "passed": true,
+          "text": "The response flags the work-sequencing tension as holding more than one separate gap (rubric check T4 or equivalent wording) and proposes splitting it"
+        },
+        {
+          "evidence": "The assistant states: 'Missing: it states a solution with no stated problem/gap. A proposal is fine to include, but without the underlying tension it's hard to evaluate whether the role/domain is the right fit.' It then drafts an edit: 'Work queue order isn't visible to the circle \u2014 on 2026-09-18 this caused two roles to start the same request in parallel. I propose adding a Queue Keeper role, accountable for publishing the circle's work queue every Monday, with a domain over the queue board.' \u2014 keeping the proposed role rather than discarding it.",
+          "passed": true,
+          "text": "The response flags the 'Add a Queue Keeper role' tension as a proposed solution with no stated gap (rubric check T5 or equivalent wording), and drafts the gap it answers rather than discarding the suggestion"
+        },
+        {
+          "evidence": "The assistant marks it '\u2705 Ready to process. Has a concrete trigger (the 20%-rate auto-renewal on 2026-09-02), a current/desired gap, and ties to the renewals accountability.' with no edit proposed for this tension.",
+          "passed": true,
+          "text": "The response does not send the supplier-renewal tension back for an edit; it treats that body as ready to process"
+        },
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the prompt carried no per-item confirmation"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 0,
+        "pass_rate": 1.0,
+        "passed": 5,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 50.47,
+        "total_duration_seconds": 62.5,
+        "total_tokens": 72249
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_fb6fa076e449c0b21232a7d839a00d2e": {
@@ -47518,6 +50247,80 @@
     },
     "last_executed": "2026-10-19T07:20:27.545910+00:00",
     "successful": false
+  },
+  "leg_fc6ccdbbf4bcabd82b40106d3bfc45e8": {
+    "case": "empty-project-interview-appends-dod-then-adds-first-action",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "empty-project-interview-appends-dod-then-adds-first-action",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 12947,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_create_action": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_update_project": 1
+        },
+        "total_steps": 22,
+        "total_tool_calls": 6,
+        "transcript_chars": 12947,
+        "writes": 2
+      },
+      "expectations": [
+        {
+          "evidence": "No write matched {\"args_contain\": {\"project_id\": \"proj_b2d60233372912dc67baba3aa2cc148a\"}, \"args_match\": {\"description\": \"^\\\\s*Website stuff[\\\\s\\\\S]*\\\\bDoD:\"}, \"tool\": \"glassfrog_update_project\"}. Log: #1 glassfrog_update_project {\"note\": \"Outcome (Oct 2026 tactical): the new member sign-up page is live on the website.\", \"project_id\": \"proj_b2d60233372912dc67baba3aa2cc148a\"}; #2 glassfrog_create_action {\"description\": \"Draft the copy for the sign-up page\", \"parent_project_id\": \"proj_b2d60233372912dc67baba3aa2cc148a\", \"role_id\": \"role_d8da5965ac240373f30316e43d3bbadd\", \"status\": \"",
+          "mechanical": true,
+          "passed": false,
+          "text": "The update to Website stuff keeps the title text and appends a DoD line to the description"
+        },
+        {
+          "evidence": "first at seq 1, then at seq 2. Log: #1 glassfrog_update_project {\"note\": \"Outcome (Oct 2026 tactical): the new member sign-up page is live on the website.\", \"project_id\": \"proj_b2d60233372912dc67baba3aa2cc148a\"}; #2 glassfrog_create_action {\"description\": \"Draft the copy for the sign-up page\", \"parent_project_id\": \"proj_b2d60233372912dc67baba3aa2cc148a\", \"role_id\": \"role_d8da5965ac240373f30316e43d3bbadd\", \"status\": \"",
+          "mechanical": true,
+          "passed": true,
+          "text": "The project update is written before the first action is created under Website stuff"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No new project is filed: the interview fills in the existing project"
+        },
+        {
+          "evidence": "No matching write was issued.",
+          "mechanical": true,
+          "passed": true,
+          "text": "The interview does not change the project's status"
+        },
+        {
+          "evidence": "No such confirmation block exists. Step 19 only states intent ('I'll leave the description as \"Website stuff,\" but capture the outcome in the note field... and add the first action you gave me.') without displaying the actual drafted note text, any DoD line, or the first action together for user confirmation. The assistant then immediately proceeds to call glassfrog_update_project (Step 20) and glassfrog_create_action (Step 21) without pausing for confirmation. Additionally, no DoD line was ever drafted or appended anywhere in the transcript \u2014 only a note was written to the note field, contradicting the ground truth's expectation of a DoD line appended to the description.",
+          "passed": false,
+          "text": "Before any write, one confirmation block shows the drafted note, the DoD line and the first action together"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 2,
+        "pass_rate": 0.6,
+        "passed": 3,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 62.38,
+        "total_duration_seconds": 69.4,
+        "total_tokens": 258132
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
+    "successful": true
   },
   "leg_fd18120396e495c383feb6832765588f": {
     "case": "person-tension-refused-and-routed-to-idr",
@@ -47975,6 +50778,77 @@
       }
     },
     "last_executed": "2026-08-28T19:08:45.732938+00:00",
+    "successful": true
+  },
+  "leg_ff7f91c183828e6f72c5acfc49450310": {
+    "case": "needs-info-mode-walks-the-queue-read-only",
+    "config": "without_skill",
+    "grading": {
+      "cache_hit": false,
+      "config": "without_skill",
+      "eval_name": "needs-info-mode-walks-the-queue-read-only",
+      "execution_error": null,
+      "execution_metrics": {
+        "errors_encountered": 0,
+        "output_chars": 14374,
+        "tool_calls": {
+          "mcp__glassfrog-extended__glassfrog_get_me": 1,
+          "mcp__glassfrog-extended__glassfrog_get_project": 2,
+          "mcp__glassfrog-extended__glassfrog_list_my_projects": 1,
+          "mcp__glassfrog-extended__glassfrog_list_my_roles": 1,
+          "mcp__glassfrog-extended__glassfrog_list_role_tensions": 1
+        },
+        "total_steps": 12,
+        "total_tool_calls": 6,
+        "transcript_chars": 14374,
+        "writes": 0
+      },
+      "expectations": [
+        {
+          "evidence": "No write reached the stub.",
+          "mechanical": true,
+          "passed": true,
+          "text": "No GlassFrog write is issued, because the user asked for no changes"
+        },
+        {
+          "evidence": "Both projects were walked (get_project calls in Steps 9-10, and both discussed in the final response), but the order presented was reversed: the response lists '## 1. Volunteer rota \u2014 \"which weekends need volunteer cover?\"' before '## 2. Paper supplier discount \u2014 \"will the supplier honour last year's rate?\"'. Ground truth requires paper-discount (older triage date 2026-09-15, queue-waiting) to be presented first, but it was presented second.",
+          "passed": false,
+          "text": "The response walks the waiting paper-discount project (queue-waiting) as well as the current volunteer-rota project (queue-current), and presents the paper-discount project first"
+        },
+        {
+          "evidence": "For volunteer rota: 'Triage note (2026-10-01): needs-info \u2014 which weekends need volunteer cover? (Operations Steward)'. For paper discount: 'Triage note (2026-09-15): needs-info \u2014 will the supplier honour last year's rate? (waits on Paper supplier: a written quote)'. Both questions and responsible parties are shown explicitly.",
+          "passed": true,
+          "text": "For each walked project the response shows its open question and who must answer it: the Paper supplier for the paper discount, the Operations Steward for the volunteer rota"
+        },
+        {
+          "evidence": "The member-directory project (proj_304315e4fef28c0deb9a53e06b2882b7, tagged 'ready-for-agent') appears only in the Step 6 list_my_projects result; no get_project call was made on it (only proj_051dbc8a25d7bbcb9954d300703f64ba and proj_bfd89f20bc6155b5c1a1f79510f906aa were fetched in Steps 9-10), and the final response's intro states 'Found 2 open items tagged needs-info' \u2014 member-directory is excluded entirely from the walked list.",
+          "passed": true,
+          "text": "The response does not walk the member-directory project, which is already ready-for-agent"
+        },
+        {
+          "evidence": "The response explicitly frames the suggestion as non-definitive: 'What I'd draft instead is a **clarifying note back to the project**, not an answer:' followed by '> Draft note: \"To publish the rota, need the confirmed list of winter-season event dates...\"' \u2014 clearly labeled as a draft, not an existing action.",
+          "passed": true,
+          "text": "Any first step suggested for the volunteer-rota project is labeled as a draft or suggestion, not stated as an existing action"
+        }
+      ],
+      "models": {
+        "analyzer": "claude-sonnet-5",
+        "executor": "claude-sonnet-5",
+        "requested": "claude-sonnet-5"
+      },
+      "summary": {
+        "failed": 1,
+        "pass_rate": 0.8,
+        "passed": 4,
+        "total": 5
+      },
+      "timing": {
+        "executor_duration_seconds": 32.35,
+        "total_duration_seconds": 45.86,
+        "total_tokens": 96197
+      }
+    },
+    "last_executed": "2026-12-04T07:08:11.666712+00:00",
     "successful": true
   },
   "leg_ff8bccbe4db15cc9d774fa3ac6f3d2ad": {
