@@ -225,6 +225,7 @@ Used when the Governance Meeting includes an Integrative Election:
 - [ ] Load checklist items from GlassFrog (`glassfrog_list_role_checklist_items`, for each role)
 - [ ] Load metrics from GlassFrog (`glassfrog_list_role_metrics`, for each role)
 - [ ] Load projects from GlassFrog (`glassfrog_list_subrole_projects`, for the circle)
+- [ ] Read every list above to the end (`../../shared/paged-list-reads.md` Step 1)
 - [ ] Populate Tactical Meeting template with items from above
 - [ ] Confirm meeting time and attendees
 - [ ] Send prep packet to Circle Members (optional but recommended)

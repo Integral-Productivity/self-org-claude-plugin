@@ -3,7 +3,7 @@ name: self-org-ai-governance
 description: >
   Governance-aware AI operating skill for organizations using Holacracy and GlassFrog. Use this skill whenever the user mentions GlassFrog, Holacracy, circles, roles (in a Holacratic context), accountabilities, domains, governance meetings, tactical meetings, tensions, lead link, rep link, facilitator, secretary, or any organizational governance topic. Also trigger when the user asks for help with work and GlassFrog MCP tools are connected -- this skill teaches how to ground AI responses in actual governance structure rather than operating generically. Trigger even for adjacent requests like "help me think about my role," "what should I focus on," "draft a governance proposal," or "what tensions exist in my organization." This skill is essential for any AI interaction where organizational context from GlassFrog would improve the quality, authority-awareness, or developmental sophistication of the response.
 status: draft
-version: 2.0.3
+version: 2.0.4
 ---
 # Holacratic AI Governance
 
@@ -38,6 +38,7 @@ If GlassFrog tools are not connected, inform the user and offer to help them set
 
 ### Critical API Constraints
 
+- **List reads page**: every `glassfrog_list_*` call returns one page. Read it to the end per `../shared/paged-list-reads.md` Step 1 before concluding that anything is absent.
 - **Read-only governance**: Roles, circles, accountabilities, domains, and policies cannot be created, modified, or deleted via API. Governance changes happen only through the human governance meeting process.
 - **Tension *capture* is supported; tension *processing* is not.** The API allows creating, reading, archiving, and editing tensions on a role's backlog, but the plugin operates these only via the draft-and-confirm contract in `skills/shared/tension-capture-flow.md`. AI may draft and -- on explicit per-tension human confirmation -- write. Marking a tension `processed` is reserved for human governance and tactical meetings (with `/self-org:tension-triage` available for meeting-day catch-up under explicit direction). The `create_tension` signature is `role_id` + `body` only, and `meeting_type` is rejected on `update_tension` with 422 ([glassfrog-mcp-server#123 (comment)](https://github.com/Integral-Productivity/glassfrog-mcp-server/issues/123#issuecomment-5149496749)) — it is settable in the GlassFrog UI only. The remaining genuine API gap is meeting-association ([glassfrog-mcp-server#60](https://github.com/Integral-Productivity/glassfrog-mcp-server/issues/60)); filed tensions go to a role's durable backlog, not to a specific meeting record.
 - **No checklist completion**: The API cannot mark checklist items as done/not-done. That happens in tactical meetings via the GlassFrog UI.

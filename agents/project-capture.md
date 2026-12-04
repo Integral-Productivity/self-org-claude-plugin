@@ -101,7 +101,7 @@ Two calls **in order** (the action cannot attach until the project id exists):
 
 Set `status: "current"` explicitly on both (the `create_role_project` default depends on org config). `parent_project_id` is what makes the action the project's first next-action -- feed call 1's returned id into call 2.
 
-**Do not list-back to verify.** `glassfrog_list_role_projects` / `list_project_actions` may not return the just-created records immediately; the create responses are the only reliable same-session confirmation.
+**Do not list-back to verify.** `glassfrog_list_role_projects` / `list_project_actions` may not return the just-created records immediately; the create responses are the only reliable same-session confirmation. That is a propagation limit, not a paging one: a list read made elsewhere still pages to the end per `skills/shared/paged-list-reads.md` Step 1.
 
 On error:
 

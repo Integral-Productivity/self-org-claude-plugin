@@ -107,7 +107,7 @@ Fit is not static -- it can improve or deteriorate over time as the person grows
 | Role-filler explicitly stating difficulty or disengagement | Interest or capacity issue |
 | Long-term vacancy in key accountabilities | The role definition may need governance update |
 
-**GlassFrog-based fit monitoring**:
+**GlassFrog-based fit monitoring** (page each list call to the end per `../../shared/paged-list-reads.md` Step 1):
 ```
 glassfrog_list_role_projects(role_id) -> look for stale status, no recent updates
 glassfrog_list_role_checklist_items(role_id) -> look for recurring non-completion patterns

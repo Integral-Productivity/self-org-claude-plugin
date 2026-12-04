@@ -25,6 +25,8 @@ glassfrog_list_subrole_projects(role_id: circle_id) -> current project landscape
 glassfrog_list_roles(circle_id) -> role purposes and accountabilities
 ```
 
+Page each list call to the end per `../../shared/paged-list-reads.md` Step 1.
+
 Review the current strategy statement(s) if any exist. They will be either affirmed, refined, or replaced by the end of this session.
 
 Present a brief context summary to the Lead Link before beginning:

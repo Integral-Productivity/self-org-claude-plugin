@@ -44,7 +44,7 @@ The two additive kinds are the only paths that write in Phase 1. `reframe-descri
 
 ### 1. Actionability (rubric Family A)
 
-Reads: the project record + its actions (`list_role_projects(role_id, include: ["actions"])`, or `list_project_actions`).
+Reads: the project record + its actions (`list_role_projects(role_id, include: ["actions"])`, or `list_project_actions`), each list paged to the end per `./paged-list-reads.md` Step 1.
 
 Flags:
 - **A1 needs-outcome** -- activity-framed description. `drafted_fix: reframe-description` with an outcome-framed rewrite that preserves the owner's words as much as possible. `advisory-draft`.

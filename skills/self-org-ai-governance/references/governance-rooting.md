@@ -37,6 +37,8 @@ Call: glassfrog_list_subrole_projects(role_id: circle_id) for the most plausible
 Purpose: Determine if the project is already tracked and already rooted
 ```
 
+Page the call to the end per `../../shared/paged-list-reads.md` Step 1: "not tracked yet" is an absence, and needs every page.
+
 If the project already exists: note its current role assignment. The task becomes *confirmation and rationale* -- is this the right home? If the placement looks correct, affirm it with governance reasoning. If it looks wrong, name the tension.
 
 If the project does not exist: proceed to Step 2. The task becomes *recommendation and rationale*.

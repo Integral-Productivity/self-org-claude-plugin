@@ -17,7 +17,7 @@ The readiness verdicts are: archive what no longer applies, edit bodies that no 
 
 2. **Filter to a circle if $ARGUMENTS provided.** If the user named a circle, narrow to roles in that circle. Otherwise, work across all the actor's roles.
 
-3. **Sweep circle by circle, not role by role.** For each circle in scope (`has_subroles == true`), call `glassfrog_list_subrole_tensions(circle_role_id, status: "unprocessed")` and union the results.
+3. **Sweep circle by circle, not role by role.** For each circle in scope (`has_subroles == true`), call `glassfrog_list_subrole_tensions(circle_role_id, status: "unprocessed")`, page each call to the end per `skills/shared/paged-list-reads.md` Step 1, and union the results.
 
    **`list_subrole_tensions` is not recursive.** It is documented as recursive but returns direct children only, and `has_next_page: false` actively suppresses suspicion — a single call at the org root found 21 of 47 tensions, silently omitting 55%. Sweeping every circle and unioning is the workaround. Against this org that is **18 calls versus 81** for a per-role `list_role_tensions` sweep. See [glassfrog-mcp-server#122](https://github.com/Integral-Productivity/glassfrog-mcp-server/issues/122).
 
