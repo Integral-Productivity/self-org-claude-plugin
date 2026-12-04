@@ -86,7 +86,7 @@ details{margin:.5rem 0 1rem}
 <li><a href="#idea-3">A setup doctor that proves the binding</a></li>
 <li><a href="#idea-4">Remit guard with three exits, including Individual Initiative</a></li>
 <li><a href="#idea-5">Agent sessions through startSession, keyed to the thread</a></li>
-<li><a href="#idea-6">Bind the project to a work item, not only a role</a></li>
+<li><a href="#idea-6">Bind the project to a work item: a GlassFrog project or a goal</a></li>
 <li><a href="#idea-7">The instructions live in GlassFrog as a Skill</a></li>
 </ol></nav>
 
@@ -181,13 +181,18 @@ details{margin:.5rem 0 1rem}
 </article>
 
 <article id="idea-6">
-<h3>Idea 6. Bind the project to a work item, not only a role</h3>
-<p>When a Claude Project exists for one outcome, the instructions name the GlassFrog project it serves. The role comes from that project's owner. The thread starts with the project's next actions, and the remit guard (Idea 4) also checks fit with that project's outcome.</p>
+<h3>Idea 6. Bind the project to a work item: a GlassFrog project or a goal</h3>
+<p>When a Claude Project exists for one outcome, the instructions name the GlassFrog work item it serves. The role always comes from that item's owner. Two forms share one binding line:</p>
+<ul>
+<li><strong>Project form.</strong> The instructions name a GlassFrog project. The thread starts with the project's next actions and its definition of done, and the remit guard (Idea 4) also checks fit with that project's outcome.</li>
+<li><strong>Goal form.</strong> The instructions name a GlassFrog goal. The thread starts with a progress check: the goal's targets, then the latest progress on each target, then the projects that support the goal. From that view it proposes the next logical step to move the goal forward: advance one supporting project, start a new one, or report that a target has no supporting project.</li>
+</ul>
+<p>Each form is also a command that any thread can start, not only a Claude Project: <code>/self-org:advance-project</code> and <code>/self-org:advance-goal</code>. The Project instructions then only name the item and tell the first turn to run the matching command. The commands read first and propose; any write (a progress update, a new project, a new action) waits for the user's confirmation, so both are user-only commands.</p>
 <dl>
 <dt>Axis</dt><dd>1. Declaring the role (also 3. Staying in role)</dd>
-<dt>Basis</dt><dd>direct: ADR-0027 puts the work item first in the resolution order, above a declared role. reasoned: the first test project is named for an outcome, not for a role, and a matching GlassFrog project already exists for it.</dd>
-<dt>Rationale</dt><dd>It gives each thread a purpose and a definition of done, not only a role, and it links Claude work back to the GlassFrog record.</dd>
-<dt>Downsides</dt><dd>When the GlassFrog project closes, the instructions point at a closed item; the doctor (Idea 3) must catch that. Long-lived projects that serve many outcomes fit the role-only form better.</dd>
+<dt>Basis</dt><dd>direct: ADR-0027 puts the work item first in the resolution order, above a declared role. direct: GlassFrog Extended already reads goals (<code>glassfrog_get_goal</code>, <code>glassfrog_list_goal_targets</code>, <code>glassfrog_list_target_progress</code>, <code>glassfrog_list_goal_progress</code>, <code>glassfrog_list_goal_supporting_projects</code>), so the goal form needs no new server tool. direct: neither "advance" nor "goal" is in <code>evals/command-names.txt</code>, so both names need an ADR-0028 amendment (lint check 18). reasoned: the first test project is named for an outcome, not for a role.</dd>
+<dt>Rationale</dt><dd>It gives each thread a purpose and a definition of done, not only a role, and it links Claude work back to the GlassFrog record. The goal form makes the thread start from evidence (target progress) and end with a choice of next step, which is the Practical half of goal work that is easy to skip.</dd>
+<dt>Downsides</dt><dd>When the item closes, the instructions point at a closed item; the doctor (Idea 3) must catch that. A goal with no targets or no progress gives a thin start; the command must say so, not invent a status. Two new commands add a verb and a noun to the vocabulary, which needs an ADR amendment and surface-map rows. Long-lived projects that serve many outcomes fit the role-only form better.</dd>
 <dt>Confidence</dt><dd>60%</dd>
 <dt>Complexity</dt><dd>Low</dd>
 </dl>
@@ -228,7 +233,7 @@ details{margin:.5rem 0 1rem}
 </tbody></table></div>
 </section>
 
-<footer class="composition-signal">Composed 2026-12-04T17:43Z, revised 2026-12-04T18:00Z (Individual Initiative), by ce-ideate from the operator's request to add role-based setup and support for Claude Projects.</footer>
+<footer class="composition-signal">Composed 2026-12-04T17:43Z, revised 2026-12-04T18:00Z (Individual Initiative) and 2026-12-04T18:30Z (goal form, advance-goal and advance-project), by ce-ideate from the operator's request to add role-based setup and support for Claude Projects.</footer>
 </main>
 </body>
 </html>
