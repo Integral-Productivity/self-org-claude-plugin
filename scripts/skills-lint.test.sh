@@ -998,7 +998,66 @@ SKILLS_LINT_ROOT="$TMP/c20d" bash "$LINT" >/dev/null 2>&1 \
   || { SKILLS_LINT_ROOT="$TMP/c20d" bash "$LINT"; fail "check 20 flagged a STRATEGY.md with no ADR links"; }
 CASES=$((CASES + 1))
 
-# 21. The real repository is clean. Fixtures prove the checks work; this proves
+# 21. A work-list read with no citation of the paging procedure (#569). The
+#     close flow, project triage and the async Tactical briefing each read one
+#     page of actions and took it for the whole list, with the completeness of
+#     the read stated nowhere it could be checked.
+_c21_tools() {  # $1 = fixture dir: name the list tools in the inventory, so check 9 stays quiet
+  printf 'glassfrog_list_role_actions\tread\nglassfrog_list_subrole_projects\tread\n' \
+    >> "$1/evals/glassfrog-tools.tsv"
+}
+_fixture "$TMP/c21"
+_c21_tools "$TMP/c21"
+cat > "$TMP/c21/commands/rogue.md" <<'EOF'
+---
+description: rogue
+argument-hint: [thing, optional]
+---
+1. Read the role's actions with `glassfrog_list_role_actions(role_id)` and keep the open ones.
+EOF
+git -C "$TMP/c21" add -A && git -C "$TMP/c21" commit -qm c21
+_assert_load_bearing 21 "$TMP/c21" "work-list read with no pointer to the paging procedure"
+
+#     A bare tool name in a role skill's reference is the same read; the
+#     unprefixed form is how several reference files write it.
+_fixture "$TMP/c21b"
+_c21_tools "$TMP/c21b"
+mkdir -p "$TMP/c21b/skills/demo/references"
+printf '# Ref\n\nLoad projects: `list_subrole_projects(role_id: circle_id)`.\n' \
+  > "$TMP/c21b/skills/demo/references/ref.md"
+git -C "$TMP/c21b" add -A && git -C "$TMP/c21b" commit -qm c21b
+_assert_load_bearing 21 "$TMP/c21b" "bare work-list tool name with no pointer to the paging procedure"
+
+#     The house style passes: the read beside a pointer to the procedure. So
+#     does a frontmatter tools: grant, which grants a capability rather than
+#     describing a call (agents/self-org-coach.md lists every list tool there).
+_fixture "$TMP/c21c"
+_c21_tools "$TMP/c21c"
+cat > "$TMP/c21c/commands/wellformed.md" <<'EOF'
+---
+description: wellformed
+argument-hint: [thing, optional]
+---
+1. Read the role's actions with `glassfrog_list_role_actions(role_id)`, paged to the end per
+   `skills/shared/paged-list-reads.md` Step 1.
+EOF
+printf '# Paged List Reads\n\n## Step 1 -- page\n\n## Step 2 -- absence\n' \
+  > "$TMP/c21c/skills/shared/paged-list-reads.md"
+cat > "$TMP/c21c/agents/granted.md" <<'EOF'
+---
+name: granted
+description: agent with a tools grant
+model: inherit
+tools: Read, mcp__plugin_self-org_glassfrog-extended__glassfrog_list_role_actions
+---
+Body that never reads a list.
+EOF
+git -C "$TMP/c21c" add -A && git -C "$TMP/c21c" commit -qm c21c
+SKILLS_LINT_ROOT="$TMP/c21c" bash "$LINT" >/dev/null 2>&1 \
+  || { SKILLS_LINT_ROOT="$TMP/c21c" bash "$LINT"; fail "check 21 flagged a cited read or a frontmatter tools: grant"; }
+CASES=$((CASES + 1))
+
+# 22. The real repository is clean. Fixtures prove the checks work; this proves
 #    they are actually pointed at the plugin.
 bash "$LINT" >/dev/null 2>&1 || { bash "$LINT"; fail "the live repository does not pass its own lint"; }
 CASES=$((CASES + 1))

@@ -1051,6 +1051,39 @@ check_strategy_adrs() {
   return 0
 }
 
+# ---------------------------------------------------------------------------
+# Check 21 -- a file that reads a GlassFrog work list also cites the paging
+# procedure (#569).
+#
+# Every GlassFrog list tool returns one page (50 items by default) with a
+# `pagination.has_next_page` / `next_cursor` envelope, on the live API and in
+# the eval stub. The close flow, project triage and the async Tactical briefing
+# each read one page of a role's actions and treated it as the whole list, so a
+# role with more actions than one page showed a met clause as unmet, or a busy
+# project as idle. Whether a read was complete was stated in prose beside the
+# call, where nothing checked it -- the same shape check 7 exists for.
+#
+# `skills/shared/paged-list-reads.md` is the one place that says how to read a
+# list in full. Modelled on check 7: a command, skill or subagent whose BODY
+# names a work-list tool (actions, projects, tensions; with or without the
+# `glassfrog_` prefix) must cite that file. Frontmatter is exempt, because a
+# `tools:` grant gives a capability rather than describing a call. The rule is
+# per file, like check 7: it proves the pointer is there, not that every line
+# follows it; the eval case for the close flow is what tests the behaviour.
+# ---------------------------------------------------------------------------
+check_paged_list_reads() {
+  skipped 21 && return 0
+  local f canon="skills/shared/paged-list-reads.md"
+  local pat='(^|[^a-z_]|glassfrog_)list_((role|subrole|my|project)_(actions|projects|tensions)|sub_projects)([^a-z_]|$)'
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    [ "$f" = "$canon" ] && continue
+    _body "$ROOT/$f" | grep -qE "$pat" || continue
+    grep -q 'paged-list-reads\.md' "$ROOT/$f" 2>/dev/null && continue
+    finding 21 "$f" "reads a GlassFrog work list but never cites $canon -- page the read per its Step 1 instead of taking one page as the whole list"
+  done < <(cd "$ROOT" && git ls-files 'commands/*.md' 'agents/*.md' 'skills/*.md' 'skills/**/*.md')
+}
+
 check_links
 check_step_citations
 check_frontmatter
@@ -1071,5 +1104,6 @@ check_user_only_writers
 check_command_names
 check_design_checklist
 check_strategy_adrs
+check_paged_list_reads
 
 check_common_summarize "skills-lint"
