@@ -458,7 +458,8 @@ pass
 #      says the 2026-10-08 probe's role held no completed action (only that none
 #      came back, and that whether it held one was not checked); both still name
 #      `completed` from list_my_projects as unobserved, and both say no probe saw
-#      a result span more than one page. How the close flow pages its evidence
+#      a result span more than one page; both name the completed actions the
+#      2026-12-02 probe saw. How the close flow pages its evidence
 #      read is #569's, not this check's. These are text checks on purpose: the
 #      defect was a false record, not a wrong behaviour.
 cat > "$TMP/provenance.py" <<'PY'
@@ -502,6 +503,12 @@ if "`completed` from `glassfrog_list_my_projects` has not been observed" not in 
     problems.append("ID-resolution reference no longer says `completed` from list_my_projects was not observed")
 if "2026-12-02" not in resolution:
     problems.append("ID-resolution reference does not record the 2026-12-02 probe")
+# The 2026-12-02 probe was run to see whether completed actions come back. Its
+# sentence in each record must still name a non-zero count of them, so a record
+# that says the result was "all current" cannot pass.
+for label, text in (("stub docstring", flat), ("ID-resolution reference", resolution)):
+    if not re.search(r"2026-12-02 \(#549\)[^.]*\b[1-9]\d* `?completed`?", text):
+        problems.append(f"{label}'s 2026-12-02 record does not name the completed actions it saw")
 # No probe saw a second page (the 2026-12-02 result had has_next_page false), so
 # what a multi-page result holds is inference. Both records must say so.
 if not re.search(r"Extrapolated, not observed: .*a result spanning more than one page", flat):
@@ -609,6 +616,13 @@ provenance_mutant resolution-no-extrapolation resolution "$RESOLUTION" \
 provenance_mutant resolution-in-one-call resolution "$RESOLUTION" \
   'Two live probes show it.' \
   'Two live probes show it: omitting it returns every status in one call (verified 2026-10-08).'
+# The 2026-12-02 result with its completed actions taken out: the one fact
+# the probe was run to establish, dropped from each record that holds it.
+provenance_mutant stub-12-02-no-completed stub "$STUB" \
+  '5 completed and 2 current' 'all current'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-12-02-no-completed resolution "$RESOLUTION" \
+  '5 `completed` and 2 `current`' 'all `current`'
 # shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
 provenance_mutant close-in-one-call close "$CLOSE_FLOW" \
   'Call `glassfrog_list_role_actions(role_id)`' \
