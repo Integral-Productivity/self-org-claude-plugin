@@ -1057,6 +1057,45 @@ SKILLS_LINT_ROOT="$TMP/c21c" bash "$LINT" >/dev/null 2>&1 \
   || { SKILLS_LINT_ROOT="$TMP/c21c" bash "$LINT"; fail "check 21 flagged a cited read or a frontmatter tools: grant"; }
 CASES=$((CASES + 1))
 
+#     Every work-list tool is caught, one fixture each. The check's pattern is
+#     an alternation over owners (role, subrole, my, project) and kinds
+#     (actions, projects, tensions) plus sub_projects; a name dropped from it
+#     would let that one read through while the cases above still passed.
+for c21_tool in list_role_actions list_subrole_actions list_project_actions list_my_actions \
+                list_role_projects list_subrole_projects list_sub_projects list_my_projects \
+                list_role_tensions list_subrole_tensions; do
+  _fixture "$TMP/c21d-$c21_tool"
+  printf 'glassfrog_%s\tread\n' "$c21_tool" >> "$TMP/c21d-$c21_tool/evals/glassfrog-tools.tsv"
+  cat > "$TMP/c21d-$c21_tool/commands/rogue.md" <<EOF
+---
+description: rogue
+argument-hint: [thing, optional]
+---
+1. Read the list with \`glassfrog_$c21_tool(id)\` and keep what it returns.
+EOF
+  git -C "$TMP/c21d-$c21_tool" add -A && git -C "$TMP/c21d-$c21_tool" commit -qm c21d
+  _assert_load_bearing 21 "$TMP/c21d-$c21_tool" "uncited $c21_tool read"
+done
+
+#     A subagent's body is scanned as well as commands and skills: the
+#     project-capture and tension-capture subagents read work lists too.
+_fixture "$TMP/c21e"
+_c21_tools "$TMP/c21e"
+printf '\nRead the role actions with `glassfrog_list_role_actions(role_id)`.\n' \
+  >> "$TMP/c21e/agents/demo-agent.md"
+git -C "$TMP/c21e" add -A && git -C "$TMP/c21e" commit -qm c21e
+_assert_load_bearing 21 "$TMP/c21e" "uncited work-list read in a subagent body"
+
+#     A longer name that only starts with a work-list name is not that tool:
+#     the pattern ends at a character that cannot continue an identifier.
+_fixture "$TMP/c21f"
+printf '\nThe archived `list_role_actions_v2` export is a file name, not a tool call.\n' \
+  >> "$TMP/c21f/commands/demo-cmd.md"
+git -C "$TMP/c21f" add -A && git -C "$TMP/c21f" commit -qm c21f
+SKILLS_LINT_ROOT="$TMP/c21f" bash "$LINT" >/dev/null 2>&1 \
+  || { SKILLS_LINT_ROOT="$TMP/c21f" bash "$LINT"; fail "check 21 flagged list_role_actions_v2, which is not a work-list tool"; }
+CASES=$((CASES + 1))
+
 # 22. The real repository is clean. Fixtures prove the checks work; this proves
 #    they are actually pointed at the plugin.
 bash "$LINT" >/dev/null 2>&1 || { bash "$LINT"; fail "the live repository does not pass its own lint"; }
