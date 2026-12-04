@@ -65,8 +65,9 @@ A PASS THAT FAILED IS NOT A PASS THAT COST NOTHING
 subprocess was launched -- a full-timeout generation thrown away, a process
 that died without output -- and at least part of its usage is unrecoverable.
 Both passes follow the same contract (the runner's COST STATES; #273 brought
-the executor onto it, so a run the runner rejected after its session completed
-is `ok` with its usage). Averaging `failed` into `not_invoked` as zero
+the executor onto it, so a run the runner rejected after its session completed,
+or a session whose result reported an error and carried usage, is `ok` with
+its usage). Averaging `failed` into `not_invoked` as zero
 under-reports spend on exactly the runs that wasted it, so unknown-cost passes
 are counted and reported, never folded into a total as zeros. A `failed` pass
 may still carry usage -- an earlier turn that was measured -- and that part is

@@ -346,6 +346,13 @@ if os.environ.get("FAKE_NO_SESSION_ID"):
 # so a session can lose one turn's usage and still end measured (#273).
 if os.environ.get("FAKE_TURN0_NO_USAGE") and TURN == 0:
     del result["usage"]
+# A session that ran, spent tokens and then ended in error: the result event
+# says is_error AND carries the usage, modelUsage and total_cost_usd of what it
+# spent. FAKE_CLAUDE_AUTH_FAIL is the other half, an error with no usage. The
+# cost status must tell the two apart on the usage, not on the error (#273).
+if os.environ.get("FAKE_ERROR_WITH_USAGE"):
+    result.update({"is_error": True, "subtype": "error_during_execution",
+                   "result": "API Error: simulated failure after the session spent tokens"})
 print(json.dumps(result))
 PY
 chmod +x "$TMP/fake-claude.py"
@@ -371,7 +378,7 @@ FAKE_RESUME_FAIL FAKE_NO_SKILL_TOOL FAKE_PLUGIN_NOT_LOADED FAKE_PLUGIN_LEAK \
 FAKE_NO_INIT FAKE_CLAUDE_AUTH_FAIL FAKE_GRADER_DIE FAKE_READ_PATH \
 FAKE_EXOTIC_USAGE FAKE_MULTI_MODEL FAKE_USAGE_MISMATCH FAKE_AUX_MODEL_FIRST \
 FAKE_ORG_SYNC FAKE_ORG_SYNC_FORCED FAKE_SYNC_FILES_ONLY FAKE_NO_PLUGINS_FIELD \
-FAKE_NO_SESSION_ID FAKE_SLEEP FAKE_TURN0_NO_USAGE"
+FAKE_NO_SESSION_ID FAKE_SLEEP FAKE_TURN0_NO_USAGE FAKE_ERROR_WITH_USAGE"
 
 # A logging variant used only by § 14 (the cache index). It records every
 # invocation's argv to $CACHE_INVOKE_LOG before delegating to the same fake
@@ -1162,6 +1169,53 @@ pass
 exec_cost "$RUNNER" "$TMP/out-eauth" "$TMP/case/evals.json" FAKE_CLAUDE_AUTH_FAIL=1
 [ "$(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")" = "failed True True" ] \
   || fail "a result event with no usage was not recorded as failed: $(exec_status "$TMP/out-eauth/eval-case-0/with_skill/run-1")"
+pass
+
+# The other half: a session that launched, spent, and ended in an is_error
+# result that carries its usage. The run fails (the verdict), and its spend was
+# read back in full, so the cost record is `ok` with the usage kept. `failed`
+# would make eval-cost.py count measured spend as unknown, which is the
+# over-report #273 removes. The status follows the usage, never is_error.
+exec_cost "$RUNNER" "$TMP/out-eerrusage" "$TMP/case/evals.json" FAKE_ERROR_WITH_USAGE=1
+errusage="$TMP/out-eerrusage/eval-case-0/with_skill/run-1"
+python3 -c "
+import json
+g=json.load(open('$errusage/grading.json'))
+assert 'the session reported an error' in (g['execution_error'] or ''), g['execution_error']
+assert g['summary']['pass_rate']==0.0, g['summary']" \
+  || fail "the error-with-usage lever did not produce an is_error result, so the next assertions prove nothing"
+[ "$(exec_status "$errusage")" = "ok False True" ] \
+  || fail "an errored session whose result carried usage was not recorded as ok with usage: $(exec_status "$errusage")"
+[ "$(cost_of "$errusage" "c['passes']['executor']['usage']['cache_read_input_tokens']")" = "360" ] \
+  || fail "an errored session's usage was not kept verbatim"
+[ "$(cost_of "$errusage" "c['passes']['executor']['total_cost_usd']")" = "0.01" ] \
+  || fail "an errored session's reported cost was not kept"
+[ "$(cost_of "$errusage" "'the session reported an error' in c['passes']['executor']['reason']")" = "True" ] \
+  || fail "an errored session's cost record did not carry the error as its reason"
+pass
+
+# Mutation: make is_error decide the status. The errored-with-usage run must
+# then go to `failed` with its usage still present, proving that the usage
+# object, not the error flag, is what marks a turn measured. The builder's exit
+# status, its target and the mutant file are all checked: a build that silently
+# produced nothing would leave this case running an absent mutant.
+MUT_ERRMEASURED="$(new_mut_root errmeasured)"
+python3 - "$RUNNER" "$MUT_ERRMEASURED/scripts/run-behavioural-eval.py" <<'PY_MUT' \
+  || fail "could not build the error-decides-status mutant: its target in turn_measured moved"
+import pathlib, sys
+src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+text = src.read_text()
+mutated = text.replace('            return event.get("usage") is not None\n',
+                       '            return event.get("usage") is not None and not event.get("is_error")\n')
+assert mutated != text, "mutation target not found: turn_measured moved"
+dst.write_text(mutated)
+PY_MUT
+[ -s "$MUT_ERRMEASURED/scripts/run-behavioural-eval.py" ] \
+  || fail "the error-decides-status mutant is empty or absent, so this case would pass vacuously"
+exec_cost "$MUT_ERRMEASURED/scripts/run-behavioural-eval.py" "$TMP/out-eerrusage-mut" \
+  "$TMP/case/evals.json" FAKE_ERROR_WITH_USAGE=1
+[ "$(exec_status "$TMP/out-eerrusage-mut/eval-case-0/with_skill/run-1")" = "failed False True" ] \
+  || fail "the error-decides-status mutant did not record an errored run with usage as failed, so the ok-with-usage case is not proven load-bearing: $(exec_status "$TMP/out-eerrusage-mut/eval-case-0/with_skill/run-1")"
 pass
 
 # Launched, timed out: the session outlived --timeout and was killed before it

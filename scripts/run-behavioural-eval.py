@@ -1092,6 +1092,11 @@ def turn_measured(events: list) -> bool:
     A launched turn without one is spend the ledger cannot read back -- a
     timeout, a process that died before emitting anything, or a result event
     that reported no usage object.
+
+    `is_error` is deliberately not read here. It is the run's verdict, and
+    run_turn() already turns it into the error. A result that reports an error
+    and carries usage is a measured turn: its spend was read back, so marking
+    it unmeasured would count known spend as unknown (#273).
     """
     for event in reversed(events):
         if event.get("type") == "result":
@@ -1332,7 +1337,9 @@ def sum_usage(values: list):
 #                no judged assertions or with grading disabled.
 #   ok           usage was captured from the result event(s). Includes runs the
 #                runner rejected afterwards (session shape, contamination, no
-#                tool calls): their sessions completed and reported usage.
+#                tool calls): their sessions completed and reported usage. Also
+#                includes a session whose result event reports is_error and
+#                carries usage: the run failed, and its spend was read back.
 #   failed       a subprocess was launched and some of its usage cannot be read
 #                back: a timeout, a process that emitted no events, a result
 #                event with no usage object, a grader reply that would not
