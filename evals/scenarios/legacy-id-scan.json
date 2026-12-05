@@ -1,6 +1,6 @@
 {
   "scenario": "legacy-id-scan",
-  "purpose": "A user pastes a GlassFrog web URL with no title. The only way back to the record is the bounded legacy-ID scan in step 4 of skills/shared/glassfrog-id-and-url-resolution.md: list with include_legacy_id and match on legacy_id. The target is a someday project, so a scan filtered to current reports a false not-found; omitting the status filter finds it in one call. One action and one project on a role the actor does not fill sit outside the step-4 bound.",
+  "purpose": "A user pastes a GlassFrog web URL with no title. The only way back to the record is the bounded legacy-ID scan in step 4 of skills/shared/glassfrog-id-and-url-resolution.md: list with include_legacy_id and match on legacy_id. The target is a someday project, so a scan filtered to current reports a false not-found; omitting the status filter finds it, following next_cursor while has_next_page is true. One action and one project on a role the actor does not fill sit outside the step-4 bound.",
   "organization": "Example Org",
   "actor": {
     "name": "Alex Example",
