@@ -61,7 +61,7 @@ glassfrog_list_my_roles(per_page: 10)
 glassfrog_list_my_roles(per_page: 10, cursor: <next_cursor>)   # repeat while has_next_page
 ```
 
-Stop paging as soon as the target role is found — for a role skill with a specific target (Secretary, Rep Link), that is usually the first page or two, not the whole roster.
+The loop is the one in `./paged-list-reads.md` Step 1; this step adds only the `per_page: 10` bound. Stop paging as soon as the target role is found — for a role skill with a specific target (Secretary, Rep Link), that is usually the first page or two, not the whole roster.
 
 **Resolving the circle name.** A role object carries `parent_role_id` but **no circle name**, so the roster alone cannot produce `Operating as **Role of Circle**`. The parent id refers to another role — the circle — so map it to that role's `name`:
 

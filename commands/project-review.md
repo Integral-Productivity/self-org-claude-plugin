@@ -24,7 +24,7 @@ Load three shared references at the start:
 
 2. **Arg gate -- pick the target set** from `$ARGUMENTS`:
    - **No argument, or a circle name** -> **deprecated.** The backlog walk moved to `/self-org:project-triage` ([ADR-0018](../docs/adr/0018-separate-project-readiness-from-project-quality.md)). Say in one line: *"Backlog triage moved to /self-org:project-triage, which saves each project's route so the next pass resumes. Running it now."* Then run `/self-org:project-triage` with the same argument and stop here. This dispatch stays until a major release.
-   - **A named/identified project** -> resolve one project (by id `proj_<32hex>`, or by matching the name against `list_role_projects(..., q: "<name>")`; if ambiguous, ask which one) and run the **deep single-project review** (independent critic subagents -- see "Deep review" below).
+   - **A named/identified project** -> resolve one project (by id `proj_<32hex>`, or by matching the name against `list_role_projects(..., q: "<name>")`, paged to the end per `skills/shared/paged-list-reads.md` Step 1; if ambiguous, ask which one) and run the **deep single-project review** (independent critic subagents -- see "Deep review" below).
    - **A pasted GlassFrog URL** -> the legacy numeric ID in it has no direct lookup, and search does not index it. Follow `skills/shared/glassfrog-id-and-url-resolution.md`: ask for the item's title first and resolve that by search, fall back to that doc's legacy-ID scan on GlassFrog Extended only when the title is unavailable, and confirm whether it is a project or an action before running the rubric on it.
 
    If a target can't be resolved (no matching project, actor fills no role in the named circle), name the constraint honestly and stop.

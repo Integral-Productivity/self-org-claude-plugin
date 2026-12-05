@@ -17,6 +17,8 @@ glassfrog_list_subrole_projects(role_id: circle_id) -> organized by role and sta
 glassfrog_get_role(circle_id, include: ["sub_roles", "assignments"]) -> confirm role/people assignments
 ```
 
+Page each list call to the end per `../../shared/paged-list-reads.md` Step 1.
+
 Prepare the meeting agenda by organizing these into sections:
 
 **Checklist section**: Group items by role. Note any items with null or missing frequency -- flag these as potential tensions.

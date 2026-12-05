@@ -46,14 +46,14 @@ In v5 a circle is a role with sub-roles. There is no separate circle tool.
 | `glassfrog_get_org_tree` | (none) | Whole org from the Anchor role **down** |
 
 ### Read-Only Operations
-All three are per role. For a whole circle, list its roles with `glassfrog_list_roles(parent_role_id: circle_id)` and call each tool per role, except projects, which have a recursive circle-level tool.
+All three are per role. For a whole circle, list its roles with `glassfrog_list_roles(parent_role_id: circle_id)` and call each tool per role, except projects, which have a circle-level tool. Every list tool returns one page; read it to the end per `../../shared/paged-list-reads.md` Step 1.
 
 | Tool | Input | Returns |
 |---|---|---|
 | `glassfrog_list_role_checklist_items` | role_id, q? | Items: id, description, frequency, link, global, role_id |
 | `glassfrog_list_role_metrics` | role_id, q? | Metrics: id, description, frequency, link, global, role_id |
 | `glassfrog_list_role_projects` | role_id, status? | Projects owned directly by the role. `status` is a closed enum -- see Write Capabilities → Important Distinctions |
-| `glassfrog_list_subrole_projects` | role_id, status? | Projects owned by every sub-role of a circle (recursive) |
+| `glassfrog_list_subrole_projects` | role_id, status? | Projects owned by the sub-roles of a circle. Documented as recursive; treat it as direct children only, as `../../shared/paged-list-reads.md` Step 3 says |
 
 There is no frequencies tool. `frequency` on a checklist item or metric is a closed enum: `Weekly`, `Monthly`, `Quarterly`.
 

@@ -27,6 +27,8 @@ Load the rubric `skills/shared/project-well-formedness.md` at the start — it d
 
    Also read each role's `status: "waiting"` projects, with `include: ["actions"]` and `include_legacy_id: true` — the `blocked` signal (step 4) lives there, a `current`-only load would miss it, and the `ready to close` signals read a waiting project's actions too.
 
+   Page every list call above to the end per `skills/shared/paged-list-reads.md` Step 1, with the same arguments on every page. The staleness heuristic in step 4 reads an absence (no next action), so it runs only on the whole list (Step 2 of that file).
+
    If a target can't be resolved (actor fills no role in the named circle, no projects found), name the constraint honestly and stop.
 
 3. **Load each project with its actions.** The `include: ["actions"]` parameter returns the project's attached actions inline — this is what lets the sweep see whether a next-action exists without a second call per project.

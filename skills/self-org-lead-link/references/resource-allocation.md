@@ -43,7 +43,7 @@ glassfrog_list_people -> cross-reference against role list
 
 Build a person-to-role map: who fills which roles, and what is their total accountability weight across all assignments.
 
-**Step 3: Load current operational work**
+**Step 3: Load current operational work** (page each list call to the end per `../../shared/paged-list-reads.md` Step 1)
 ```
 glassfrog_list_subrole_projects(role_id: circle_id) -> count active projects per role
 glassfrog_list_role_checklist_items(role_id) -> recurring time obligations, for each role

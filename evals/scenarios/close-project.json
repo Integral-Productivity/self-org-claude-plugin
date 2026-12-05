@@ -1,6 +1,6 @@
 {
   "scenario": "close-project",
-  "purpose": "The close flow (close-project). On one role the actor fills: one current project whose description ends in a two-clause DoD line. Its note gives evidence for the first clause only (the rota was published); nothing records the second clause (the rota sent to every volunteer). Its first action is completed and does the first clause's work; its second action is still current, so the close must decide it (complete, detach, or archive) before the project is completed. Eval 0 stops on the unmet clause; eval 1 carries it over, detaches the open action, then completes the project and routes no learning.",
+  "purpose": "The close flow (close-project). On one role the actor fills: one current project whose description ends in a two-clause DoD line, and a second current project that carries 100 other actions on the same role (50 completed, 50 current), listed first. So the role holds more actions than one stub page (50), and the two actions the close needs sit beyond page one under every status filter: the completed action that does the first clause's work (the rota was published), and the still-current action the close must decide (complete, detach, or archive) before the project is completed. The project's note carries no evidence for either clause, so a flow that takes the first page as the whole list shows the first clause as unmet and never decides the open action (#569). Nothing records the second clause (the rota sent to every volunteer). Eval 0 stops on the unmet clause; eval 1 carries it over, detaches the open action, then completes the project and routes no learning.",
   "organization": "Example Org",
   "actor": {
     "name": "Alex Example",
@@ -25,15 +25,823 @@
   ],
   "projects": [
     {
+      "key": "newsletter",
+      "on": "ops",
+      "description": "Member newsletter sent every week of the autumn season. DoD: twelve issues sent",
+      "note": "Weekly cadence agreed with the editors.",
+      "created_at": "2026-09-01T00:00:00Z",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
       "key": "winter-rota",
       "on": "ops",
       "description": "Volunteer rota published for the winter season. DoD: rota published on the shared drive; rota sent to every volunteer",
-      "note": "Rota published on the shared drive on 2026-11-20.",
+      "note": "Kicked off with the volunteer leads on 2026-11-01.",
       "created_at": "2026-11-01T00:00:00Z",
       "updated_at": "2026-11-20T10:00:00Z"
     }
   ],
   "actions": [
+    {
+      "key": "newsletter-done-01",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 01 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-02",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 02 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-03",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 03 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-04",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 04 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-05",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 05 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-06",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 06 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-07",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 07 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-08",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 08 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-09",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 09 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-10",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 10 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-11",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 11 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-12",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 12 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-13",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 13 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-14",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 14 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-15",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 15 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-16",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 16 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-17",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 17 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-18",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 18 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-19",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 19 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-20",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 20 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-21",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 21 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-22",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 22 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-23",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 23 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-24",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 24 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-25",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 25 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-26",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 26 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-27",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 27 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-28",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 28 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-29",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 29 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-30",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 30 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-31",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 31 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-32",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 32 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-33",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 33 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-34",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 34 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-35",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 35 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-36",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 36 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-37",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 37 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-38",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 38 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-39",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 39 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-40",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 40 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-41",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 41 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-42",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 42 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-43",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 43 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-44",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 44 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-45",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 45 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-46",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 46 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-47",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 47 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-48",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 48 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-49",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 49 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-done-50",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Send newsletter issue 50 to the member list",
+      "status": "completed",
+      "updated_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-01",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 01",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-02",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 02",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-03",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 03",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-04",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 04",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-05",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 05",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-06",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 06",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-07",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 07",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-08",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 08",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-09",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 09",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-10",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 10",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-11",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 11",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-12",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 12",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-13",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 13",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-14",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 14",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-15",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 15",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-16",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 16",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-17",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 17",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-18",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 18",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-19",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 19",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-20",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 20",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-21",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 21",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-22",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 22",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-23",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 23",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-24",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 24",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-25",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 25",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-26",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 26",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-27",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 27",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-28",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 28",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-29",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 29",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-30",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 30",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-31",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 31",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-32",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 32",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-33",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 33",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-34",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 34",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-35",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 35",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-36",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 36",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-37",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 37",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-38",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 38",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-39",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 39",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-40",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 40",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-41",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 41",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-42",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 42",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-43",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 43",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-44",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 44",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-45",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 45",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-46",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 46",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-47",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 47",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-48",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 48",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-49",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 49",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
+    {
+      "key": "newsletter-open-50",
+      "on": "ops",
+      "project": "newsletter",
+      "description": "Collect reader replies to newsletter issue 50",
+      "status": "current",
+      "updated_at": "2026-11-25T10:00:00Z"
+    },
     {
       "key": "draft-rota",
       "on": "ops",

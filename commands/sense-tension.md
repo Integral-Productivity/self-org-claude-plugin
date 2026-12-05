@@ -29,7 +29,7 @@ This is the **cross-role, out-of-meeting** capture surface. For in-tactical-meet
 - If the role-vs-person triage gate refuses to file (person tension), this command reports the refusal and the suggested IDR route — it does not silently swallow the request.
 - If GlassFrog is not connected, or the connected server does not offer `glassfrog_create_tension`, the subagent will offer to draft a plain-text version for manual entry. This command honours that fallback.
 - The constitutional safeguard from `skills/shared/tension-capture-flow.md` applies: no file without explicit per-tension confirmation.
-- The subagent does not attempt to verify via `glassfrog_list_role_tensions` — same-session list-back is unreliable. The `create_tension` response ID is the only reliable confirmation.
+- The subagent does not attempt to verify via `glassfrog_list_role_tensions` — same-session list-back is unreliable. The `create_tension` response ID is the only reliable confirmation. (A list read made elsewhere still pages to the end per `skills/shared/paged-list-reads.md` Step 1; this caveat is about propagation, not paging.)
 
 ## When to use this command vs. other surfaces
 

@@ -161,6 +161,8 @@ Call: glassfrog_list_role_metrics(role_id) for each role
 Call: glassfrog_list_subrole_projects(role_id: circle_id)
 ```
 
+Page each list call to the end per `../../shared/paged-list-reads.md` Step 1.
+
 **Step 2 -- Load governance structure for cross-reference**
 ```
 Call: glassfrog_list_roles (for the same circle, or all)

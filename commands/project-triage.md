@@ -31,7 +31,7 @@ Load two shared references at the start:
 
 1. **Resolve actor + role roster.** Follow `skills/shared/actor-and-role-resolution.md` Steps 1–2: `glassfrog_get_me`, then `glassfrog_list_my_roles`. Keep the set of role ids the actor fills.
 
-2. **Resolve mode and scope from $ARGUMENTS.** A leading `needs-info` selects the resolution mode; the rest of the argument is the circle name. In the resolution mode, make every list call below twice, once with `status: "current"` and once with `status: "waiting"`, and union the results.
+2. **Resolve mode and scope from $ARGUMENTS.** A leading `needs-info` selects the resolution mode; the rest of the argument is the circle name. In the resolution mode, make every list call below twice, once with `status: "current"` and once with `status: "waiting"`, and union the results. Page every list call in this command to the end per `skills/shared/paged-list-reads.md` Step 1.
    - **No argument** → the actor's own roles: `glassfrog_list_role_projects(role_id, status: "current")` for each.
    - **A circle name** → that circle's projects: `glassfrog_list_subrole_projects(circle_role_id, status: "current")`, repeated for each sub-circle (`has_subroles == true`) and unioned. Treat the call as direct-children-only, as `list_subrole_tensions` is (see `/self-org:tension-triage` step 3).
 
@@ -39,7 +39,7 @@ Load two shared references at the start:
 
 3. **Check that state writes can work.** `glassfrog_set_project_tags` writes org tags through your own GlassFrog API key and needs admin access. It accepts only names that already exist as org tags (`triage-states.md` Step 2). If the tool is not in your tool list, or the first tag write is refused (no admin access, or "No org tag is named" for a Step 1 state, which means `glassfrog-config` has not created it), say so once and continue with state tags as **drafts only**. The note line and every status change it carries (closures `[c]`/`[a]`, a move to `waiting`, a return to `current`) still write through `glassfrog_update_project`, because the note line is the record (`project-triage-gates.md` Step 6). Name it again in the summary.
 
-4. **Filter (resume rule).** Read each project's `tags` and `note`, and the role's actions once with `glassfrog_list_role_actions(role_id)` (circle scope: `glassfrog_list_subrole_actions`), grouped by `parent_project_id`. Then:
+4. **Filter (resume rule).** Read each project's `tags` and `note`, and the role's actions once with `glassfrog_list_role_actions(role_id)` (circle scope: `glassfrog_list_subrole_actions`), paged to the end per `skills/shared/paged-list-reads.md` Step 1 and grouped by `parent_project_id`. A project's action can sit on a later page, so a project is not idle or missing its next action until every page is read (`paged-list-reads.md` Step 2). Then:
    - more than one state name in `tags` (an older string tag next to the org tag, `triage-states.md` Step 3) → the last triage line's route decides;
    - no state tag, or `needs-triage` → walk it, unless the last triage line routes a state: then treat that route as the tag (a failed or unavailable tag write leaves only the line);
    - `needs-info` → walk it only if it has moved, per `project-triage-gates.md` Step 6;

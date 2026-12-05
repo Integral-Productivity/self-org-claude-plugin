@@ -58,7 +58,7 @@ A project that passes Steps 1-4 is routed to **exactly one** state from `./triag
 
 Never write a rubric verdict (`needs-next-action`, `needs-outcome`, and the rest in `./project-well-formedness.md`) or `archived` as a tag. Those are findings and a status; `./triage-states.md` Step 2 refuses any name outside its table.
 
-Read action evidence once per role, not once per project: `glassfrog_list_role_actions(role_id)` returns every action with its `parent_project_id`, `created_at`, and `updated_at`. Group by project.
+Read action evidence once per role, not once per project: `glassfrog_list_role_actions(role_id)`, paged to the end per `./paged-list-reads.md` Step 1, returns every action with its `parent_project_id`, `created_at`, and `updated_at`. Group by project. "No next action" and "no recent action" are absences, so draw them only from the whole list (`./paged-list-reads.md` Step 2); a project whose action sits on page two is neither idle nor missing its next action.
 
 ---
 

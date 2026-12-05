@@ -92,7 +92,7 @@ Single call: `glassfrog_create_tension(role_id, body)`. If that tool is not in t
 
 Capture the returned tension ID into the session-tension cache (the in-conversation record `/self-org:tension-sweep` reads in its default `session` scope). The cache entry: `{ tension_id, role_id, role_name, circle_name, body, suggested_venue, filed_at }`.
 
-**Do not try to verify by calling `glassfrog_list_role_tensions` immediately.** Propagation/scoping behavior makes same-session list-back unreliable; the `create_tension` response ID is the only reliable same-session confirmation. This is documented in `skills/self-org-ai-governance/references/glassfrog-api-constraints.md`.
+**Do not try to verify by calling `glassfrog_list_role_tensions` immediately.** Propagation/scoping behavior makes same-session list-back unreliable; the `create_tension` response ID is the only reliable same-session confirmation. That is a propagation limit, not a paging one: a list read made elsewhere still pages to the end per `skills/shared/paged-list-reads.md` Step 1. This is documented in `skills/self-org-ai-governance/references/glassfrog-api-constraints.md`.
 
 On error from `create_tension`, surface honestly: *"Couldn't file the tension -- GlassFrog returned [error]. Want me to retry or adjust?"* Do not silently fall back; the user expects to know whether their tension landed.
 

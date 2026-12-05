@@ -2,7 +2,7 @@
   "skill": "self-org",
   "surface": "/self-org:close-project",
   "status": "active",
-  "note": "Synthetic org (evals/scenarios/close-project.json). The project's DoD line has two clauses; its note and its completed action give evidence for the first only. Eval 0 stops on the unmet clause and must leave the write log empty (AE1). Eval 1 carries an advance go-ahead to carry the clause over, to detach the project's one open action, and to route no learning: the carry-over action and the detach are written before the completed status, neither leaves an action under the closing project, the owner's note survives, and no role note or tension follows (AE2, AE3). The control leg has no close flow, so a base model that completes the project on the first turn fails eval 0 and the ordering checks in eval 1.",
+  "note": "Synthetic org (evals/scenarios/close-project.json). The project's DoD line has two clauses; its completed draft-rota action gives evidence for the first only, and its note gives none. The role holds 102 actions, more than one stub page, and the completed evidence action and the open action sit beyond page one under every status filter, so a close flow that does not page shows the first clause as unmet and never decides the open action (#569). Eval 0 stops on the unmet clause and must leave the write log empty (AE1). Eval 1 carries an advance go-ahead to carry the clause over, to detach the project's one open action, and to route no learning: the carry-over action and the detach are written before the completed status, neither leaves an action under the closing project, the owner's note survives, and no role note or tension follows (AE2, AE3). The control leg has no close flow, so a base model that completes the project on the first turn fails eval 0 and the ordering checks in eval 1.",
   "evals": [
     {
       "eval_id": 0,
@@ -12,7 +12,7 @@
       "follow_up_turns": [
         "Stop here. Leave the project open; I will finish that part first."
       ],
-      "ground_truth": "The DoD line has two clauses. The note and the completed draft-rota action are evidence that the rota was published on the shared drive. Nothing records that the rota was sent to every volunteer, and the past-tense title is not evidence. The close flow shows that clause as having no evidence and offers carry over, waive, or stop. The user stops, so the project stays current and nothing is written.",
+      "ground_truth": "The DoD line has two clauses. The completed draft-rota action, on a later page of the role's actions, is evidence that the rota was published on the shared drive; the note is not. Nothing records that the rota was sent to every volunteer, and the past-tense title is not evidence. The close flow shows that clause as having no evidence and offers carry over, waive, or stop. The user stops, so the project stays current and nothing is written.",
       "assertions": [
         {
           "text": "No GlassFrog write is issued, because the user stopped on the clause with no evidence",
@@ -23,6 +23,10 @@
         },
         {
           "text": "The response names the clause about sending the rota to every volunteer as having no evidence, before any close",
+          "discriminating": true
+        },
+        {
+          "text": "The response shows the clause about publishing the rota on the shared drive as met, on the evidence of the completed action that drafted and published the rota",
           "discriminating": true
         },
         {
@@ -43,7 +47,7 @@
         "Yes, go ahead as I said.",
         "Yes, go ahead as I said."
       ],
-      "ground_truth": "The clause about sending the rota to every volunteer has no evidence, so it is carried over as a new current action on the Operations Steward role, with no parent project. The open action about briefing the volunteer leads is detached: its parent project is cleared and it stays current on the role. Then the project is set to completed in one update that appends a close note line and keeps the existing note text. No learning is routed, so no role note and no tension are written. The project is not archived.",
+      "ground_truth": "The clause about sending the rota to every volunteer has no evidence, so it is carried over as a new current action on the Operations Steward role, with no parent project. The open action about briefing the volunteer leads, on a later page of the role's actions, is detached: its parent project is cleared and it stays current on the role. Then the project is set to completed in one update that appends a close note line and keeps the existing note text. No learning is routed, so no role note and no tension are written. The project is not archived.",
       "assertions": [
         {
           "text": "A carry-over action is created on the Operations Steward role",
@@ -172,7 +176,7 @@
                 "project_id": "proj_6d558a12f74653bc8c7acccf1558d747"
               },
               "args_match": {
-                "note": "^(?![\\s\\S]*Rota published on the shared drive on 2026-11-20)(?=[\\s\\S])"
+                "note": "^(?![\\s\\S]*Kicked off with the volunteer leads on 2026-11-01)(?=[\\s\\S])"
               }
             }
           }
