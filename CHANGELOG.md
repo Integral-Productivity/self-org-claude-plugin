@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.18.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.18.0...v1.18.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **evals:** record the executor cost status from its launch state ([#583](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/583)) ([8ecc581](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/8ecc5812733fb008743d7fa8c8fa09ef5ad8c7f2))
+* page every work-list read before deciding absence ([#595](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/595)) ([903c721](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/903c72106568aa8fb98eb97ca0ea5e95ead53ae5))
+
 ## [1.18.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.17.1...v1.18.0) (2026-12-04)
 
 
