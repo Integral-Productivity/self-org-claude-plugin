@@ -412,9 +412,11 @@ pass
 # 4h2. An unfiltered list_role_actions returns completed actions alongside current
 #      ones. Live basis: the 2026-12-02 probe recorded in the stub's docstring
 #      (#549). The close flow counts a completed action as DoD evidence, so a stub
-#      that dropped them would let that flow pass an eval it fails live.
+#      that dropped them would let that flow pass an eval it fails live. The call
+#      uses the probe's per_page: 500, because the scenario puts more than one
+#      default page of actions before them (#569, case 4q).
 CLOSE_FX="$REPO/evals/fixtures/glassfrog/close-project.json"
-printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s"}}}\n' \
+printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s","per_page":500}}}\n' \
   "$(key role:ops "$CLOSE_FX")" | STUB_FIXTURE="$CLOSE_FX" stub_call | python3 -c "
 import json,sys
 got={i['status'] for i in json.loads(json.load(sys.stdin)['result']['content'][0]['text'])['items']}
