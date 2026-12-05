@@ -1030,20 +1030,25 @@ def session_id_of(events: list) -> str | None:
 
 
 def run_turn(cmd: list[str], workdir: Path, config_dir: Path,
-             timeout: int) -> tuple[list, str | None]:
-    """Run one CLI process and return its events and the reason it failed, if any.
+             timeout: int) -> tuple[list, str | None, bool]:
+    """Run one CLI process: its events, the reason it failed if any, and whether
+    a process was started at all.
 
     One call per turn: the first turn of every case, and each scripted
     follow-up turn (#497). A failed turn stops the session, so a later turn
     never runs against a session that did not reach the state it assumes.
+
+    The third value is the turn's launch state, returned as data so the cost
+    record never has to re-derive it from the error text (#273). A timeout is a
+    process that ran for the full timeout; an OSError is one that never started.
     """
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
                               cwd=str(workdir), env=session_env(config_dir))
     except subprocess.TimeoutExpired:
-        return [], f"timed out after {timeout}s"
+        return [], f"timed out after {timeout}s", True
     except OSError as exc:
-        return [], f"could not run {CLAUDE_BIN}: {exc}"
+        return [], f"could not run {CLAUDE_BIN}: {exc}", False
 
     events = []
     for line in proc.stdout.splitlines():
@@ -1057,7 +1062,7 @@ def run_turn(cmd: list[str], workdir: Path, config_dir: Path,
 
     if not events:
         return [], (f"no stream-json events (exit {proc.returncode}; "
-                    f"stderr: {proc.stderr.strip()[:400]})")
+                    f"stderr: {proc.stderr.strip()[:400]})"), True
 
     # A session that ended in error still emits a well-formed event stream. The
     # most common one is auth: CI supplies ANTHROPIC_API_KEY, and a run whose
@@ -1076,9 +1081,34 @@ def run_turn(cmd: list[str], workdir: Path, config_dir: Path,
                         "any inherited remote identity, and CLAUDE_CONFIG_DIR is "
                         "redirected to an empty sandbox, so a login stored in the "
                         "operator's own config dir is not visible either")
-            return events, f"the session reported an error: {detail[:300]}{hint}"
+            return events, f"the session reported an error: {detail[:300]}{hint}", True
         break
-    return events, None
+    return events, None, True
+
+
+def turn_measured(events: list) -> bool:
+    """Did this turn's stream end in a result event that carries usage?
+
+    A launched turn without one is spend the ledger cannot read back -- a
+    timeout, a process that died before emitting anything, or a result event
+    that reported no usage object.
+
+    `is_error` is deliberately not read here. It is the run's verdict, and
+    run_turn() already turns it into the error. A result that reports an error
+    and carries usage is a measured turn: its spend was read back, so marking
+    it unmeasured would count known spend as unknown (#273).
+    """
+    for event in reversed(events):
+        if event.get("type") == "result":
+            return event.get("usage") is not None
+    return False
+
+
+def cost_status(launched: bool, unmeasured: bool) -> str:
+    """The executor pass's cost status, from its launch state (see COST STATES)."""
+    if not launched:
+        return "not_invoked"
+    return "failed" if unmeasured else "ok"
 
 
 def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
@@ -1091,6 +1121,12 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
     the same session after each turn ends. The checks below read the whole
     session: shape off the first init event, contamination and "made a tool
     call" over every turn.
+
+    Every return carries `cost_status` beside `error`. The two answer different
+    questions: `error` is the run's verdict, `cost_status` says what the cost
+    record holds (COST STATES). A run rejected after its session completed has
+    an error and fully measured usage; a run whose CLI never started has an
+    error and no cost at all (#273).
     """
     outputs = run_dir / "outputs"
     outputs.mkdir(parents=True, exist_ok=True)
@@ -1102,7 +1138,9 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
 
     ok, detail = probe_stub(fixture, write_log)
     if not ok:
-        return {"error": detail, "events": [], "duration": 0.0}
+        # The CLI is never started on this path: nothing was called.
+        return {"error": detail, "events": [], "duration": 0.0,
+                "cost_status": "not_invoked"}
     # The probe opens the log file; a handshake issues no writes, so it stays
     # empty. Truncate anyway rather than assume it.
     write_log.write_text("")
@@ -1117,7 +1155,7 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
         shutil.rmtree(sandbox, ignore_errors=True)
         return {"error": f"the sandbox {sandbox} is inside the checkout; set TMPDIR "
                          f"outside {REPO} or the run is not hermetic",
-                "events": [], "duration": 0.0}
+                "events": [], "duration": 0.0, "cost_status": "not_invoked"}
     config_dir = sandbox / "claude-config"
     workdir = sandbox / "work"
     config_dir.mkdir()
@@ -1127,6 +1165,10 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
     # last follow-up turn: `--resume` needs the store the first turn wrote.
     started = time.time()
     events: list = []
+    # Across the whole session: did any turn start a process, and did any
+    # started turn leave usage the ledger cannot read? A follow-up that is never
+    # sent starts nothing, so it changes neither.
+    launched = unmeasured = False
     try:
         session_id = None
         for index, turn in enumerate((prompt, *follow_ups)):
@@ -1135,20 +1177,28 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
                 if not session_id:
                     return {"error": f"follow-up turn {index} could not be sent: the "
                                      f"earlier turn reported no session_id to resume",
-                            "events": events, "duration": time.time() - started}
+                            "events": events, "duration": time.time() - started,
+                            "cost_status": cost_status(launched, unmeasured)}
                 events.append({"type": "follow_up", "turn": index, "text": turn})
-            turn_events, problem = run_turn(
+            turn_events, problem, turn_launched = run_turn(
                 build_command(turn, config, cfg_path, model, extra_tools, session_id),
                 workdir, config_dir, timeout)
             events.extend(turn_events)
+            if turn_launched:
+                launched = True
+                unmeasured = unmeasured or not turn_measured(turn_events)
             if problem:
                 label = f"follow-up turn {index}: " if index else ""
                 return {"error": label + problem, "events": events,
-                        "duration": time.time() - started}
+                        "duration": time.time() - started,
+                        "cost_status": cost_status(launched, unmeasured)}
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
 
     duration = time.time() - started
+    # Every turn ran to completion from here on, so whatever rejects the run
+    # below leaves its measured usage standing.
+    status = cost_status(launched, unmeasured)
 
     # Did the session have the shape its configuration claims? Checked before
     # the tool-call condition below, because a with_skill leg that never loaded
@@ -1156,11 +1206,13 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
     # exactly the state that went unnoticed for four graded runs (#226).
     shape = session_shape_error(events, config)
     if shape:
-        return {"error": shape, "events": events, "duration": duration}
+        return {"error": shape, "events": events, "duration": duration,
+                "cost_status": status}
 
     reached = contamination_error(events, config)
     if reached:
-        return {"error": reached, "events": events, "duration": duration}
+        return {"error": reached, "events": events, "duration": duration,
+                "cost_status": status}
 
     # Every case in this tier drives a GlassFrog-backed surface, and none of them
     # can be answered without at least resolving the actor's roles. A run that
@@ -1174,9 +1226,9 @@ def execute(prompt: str, config: str, run_dir: Path, fixture: Path,
     if not made_a_call:
         return {"error": "the run made no tool calls, so it never exercised the "
                          "GlassFrog path; no assertion about tool use is supported by it",
-                "events": events, "duration": duration}
+                "events": events, "duration": duration, "cost_status": status}
 
-    return {"error": None, "events": events, "duration": duration}
+    return {"error": None, "events": events, "duration": duration, "cost_status": status}
 
 
 def render_transcript(events: list, prompt: str) -> tuple[str, dict]:
@@ -1273,6 +1325,30 @@ def sum_usage(values: list):
     if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in present):
         return sum(present)
     return present[0]
+
+
+# COST STATES. Every pass in cost.json -- executor and grader alike -- records
+# one of three statuses, and they describe the cost record, not whether the run
+# passed:
+#
+#   not_invoked  no subprocess was started, so no call was made: a structural
+#                zero. A stub probe that failed, a sandbox refused, an OSError
+#                from subprocess.run before the process existed, a grader with
+#                no judged assertions or with grading disabled.
+#   ok           usage was captured from the result event(s). Includes runs the
+#                runner rejected afterwards (session shape, contamination, no
+#                tool calls): their sessions completed and reported usage. Also
+#                includes a session whose result event reports is_error and
+#                carries usage: the run failed, and its spend was read back.
+#   failed       a subprocess was launched and some of its usage cannot be read
+#                back: a timeout, a process that emitted no events, a result
+#                event with no usage object, a grader reply that would not
+#                parse. Any usage that WAS captured (an earlier turn's) is kept.
+#
+# Collapsing `failed` into `not_invoked` under-reports spend on the runs that
+# wasted it; collapsing `not_invoked` or a measured `ok` into `failed`
+# over-reports unknown cost on runs that spent nothing or were measured (#273).
+# scripts/eval-cost.py counts `failed` passes as unknown cost.
 
 
 def raw_usage(events: list) -> dict:
@@ -1588,17 +1664,11 @@ def grade_judged(assertions: list[dict], transcript: str, writes: list[dict],
     are separately substitutable -- `--model` sets both today, but a benchmark
     that names only one cannot say which half of a delta moved.
 
-    The third return value exists because this pass has THREE terminal states
-    and two of them look identical from outside:
-
-      not_invoked  no judged assertions -- no API call, so a structural zero
-      failed       the except branch below -- the call was made and BILLED,
-                   including a `timeout`-second generation that produced
-                   nothing readable, and its usage is unrecoverable
-      ok           usage available
-
-    Recording the first two as the same null under-reports spend on exactly the
-    runs that wasted it, which is backwards for a cost ledger. The `failed`
+    The third return value is the pass's cost record, in the three states
+    COST STATES defines for both passes. Here: `not_invoked` when there are no
+    judged assertions or the CLI could not be started at all; `failed` when the
+    process ran -- a `timeout`-second generation that produced nothing readable
+    included -- and its reply could not be read; `ok` otherwise. The `failed`
     branch returns before `payload` is ever assigned, so there is no usage
     object on that path even in principle -- the honest record is "cost
     incurred, amount unknown", not zero.
@@ -1632,10 +1702,25 @@ def grade_judged(assertions: list[dict], transcript: str, writes: list[dict],
     config_dir.mkdir()
     workdir.mkdir()
 
+    def unavailable(exc: Exception, status: str):
+        # A grader that cannot be reached must not silently pass the run. Every
+        # judged assertion fails with the reason attached.
+        return ([{"text": a["text"], "passed": False,
+                  "evidence": f"grader unavailable: {exc}"} for a in assertions],
+                None,
+                {"status": status, "reason": str(exc),
+                 "usage": None, "model_usage": None, "total_cost_usd": None})
+
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True,
-                              timeout=timeout, env=session_env(config_dir),
-                              cwd=str(workdir))
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True,
+                                  timeout=timeout, env=session_env(config_dir),
+                                  cwd=str(workdir))
+        except OSError as exc:
+            # subprocess.run raises OSError when the process could not be
+            # created (a missing or non-executable binary). No process, no call:
+            # `not_invoked`, not a billed call with lost usage (#273).
+            return unavailable(exc, "not_invoked")
         if raw_path is not None:
             raw_path.write_text(proc.stdout)
         payload = json.loads(proc.stdout)
@@ -1645,19 +1730,13 @@ def grade_judged(assertions: list[dict], transcript: str, writes: list[dict],
         graded = result["expectations"]
     except (subprocess.SubprocessError, OSError, json.JSONDecodeError,
             KeyError, TypeError) as exc:
-        # A grader that cannot be reached must not silently pass the run. Every
-        # judged assertion fails with the reason attached.
-        #
-        # `failed`, never a zero: reaching here means the subprocess was
-        # launched, so the call was billed whatever it returned -- a
-        # TimeoutExpired at the full timeout is a complete generation that was
-        # paid for and thrown away. `payload` is unbound on this path, so the
+        # `failed`, never a zero: the process was started (the OSError of a
+        # process that never existed returned above), so whatever it generated
+        # was paid for -- a TimeoutExpired at the full timeout is a complete
+        # generation thrown away. An OSError reaching here came after the launch
+        # (writing the raw reply). `payload` is unbound on this path, so the
         # amount is genuinely unknown rather than absent.
-        return ([{"text": a["text"], "passed": False,
-                  "evidence": f"grader unavailable: {exc}"} for a in assertions],
-                None,
-                {"status": "failed", "reason": str(exc),
-                 "usage": None, "model_usage": None, "total_cost_usd": None})
+        return unavailable(exc, "failed")
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
 
@@ -1773,12 +1852,14 @@ def run_once(case: dict, config: str, run_dir: Path, model: str | None,
     # reads this and computes the named figures, so an unrecognised field can
     # be stored here without any risk of it reaching an arithmetic path.
     #
-    # The executor's usage is recorded whether or not the run errored. A
-    # session that died mid-way still billed for what it generated, and
-    # discarding that on the error path would under-report exactly the runs
-    # that spent money for nothing.
+    # The executor's usage is recorded whether or not the run errored: a run
+    # rejected after its session completed spent what its result events report,
+    # and discarding that would under-report the runs that spent money for
+    # nothing. The status is the cost record's own (COST STATES), set by
+    # execute() from the launch state, never from the error: a run whose CLI
+    # never started cost nothing, and a rejected run with usage is measured (#273).
     executor_cost = raw_usage(outcome["events"])
-    executor_cost["status"] = "failed" if outcome["error"] else "ok"
+    executor_cost["status"] = outcome["cost_status"]
     executor_cost["reason"] = outcome["error"]
     cost = {
         "schema": 1,
@@ -1797,9 +1878,9 @@ def run_once(case: dict, config: str, run_dir: Path, model: str | None,
         # the streams. Recorded per run rather than only in the manifest so a
         # single run's grading.json stays self-describing when it is read alone.
         # Derived from the events rather than returned by execute(), because
-        # execute() has six exit paths and three of them carry a real event
-        # stream: a session that errored, or made no tool calls, still ran a
-        # model, and a failed run is exactly when knowing which one matters.
+        # several of execute()'s error exits carry a real event stream: a
+        # session that errored, or made no tool calls, still ran a model, and a
+        # failed run is exactly when knowing which one matters.
         "models": {
             "requested": model,
             "executor": observed_model(outcome["events"]),

@@ -567,15 +567,15 @@ echo "$OUT" | grep -q '^| with_skill | executor | 700 | 90% | .* | +0 |' \
   || { echo "$OUT"; fail "a known config produced no delta against the comparison"; }
 pass
 
-# Billed-but-unrecoverable spend is stated, never folded in as zero.
+# Launched-but-unrecoverable spend is stated, never folded in as zero.
 python3 -c "
 import json
 d = json.load(open('$TMP/cost.json'))
 d['configs']['with_skill']['passes']['grader']['unknown_cost'] = 1
 json.dump(d, open('$TMP/cost-unknown.json', 'w'))"
 OUT="$(cost_report "$TMP/cost-unknown.json" "")"
-echo "$OUT" | grep -q "billed but reported no usage" \
-  || { echo "$OUT"; fail "a billed pass with no usage was not surfaced"; }
+echo "$OUT" | grep -q "launched with usage that could not be read back" \
+  || { echo "$OUT"; fail "a launched pass with unrecoverable usage was not surfaced"; }
 pass
 
 # Absent and malformed both state the absence rather than crashing.
