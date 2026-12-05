@@ -169,12 +169,12 @@ import json;d=json.load(open('$TMP/bool.json'));print(d['runs'][0]['tokens_total
 pass
 
 # ---------------------------------------------------------------------------
-# 5. A billed failure is not a zero.
+# 5. A launched failure is not a zero.
 # ---------------------------------------------------------------------------
-# `not_invoked` cost nothing. `failed` means the subprocess launched and was
-# billed -- a full-timeout generation thrown away -- with its usage
-# unrecoverable. Folding the second into a total as zero under-reports spend on
-# exactly the runs that wasted it.
+# `not_invoked` cost nothing: no subprocess was started. `failed` means the
+# subprocess launched -- a full-timeout generation thrown away -- and its usage
+# is at least partly unrecoverable. Folding the second into a total as zero
+# under-reports spend on exactly the runs that wasted it.
 STATES="$TMP/states"
 mk_run "$STATES" suite-a 0 with_skill 1 "{\"schema\":1,\"cli_version\":\"1.2.3\",
   \"passes\":{\"executor\":$(ok_pass 100 200 40 360 0.01 model-x),
@@ -194,6 +194,41 @@ print($1)"; }
   || fail "the billed-but-unrecoverable grader was not counted as unknown cost"
 [ "$(sq "d['configs']['with_skill']['passes']['grader']['not_invoked']")" = "1" ] \
   || fail "the structurally-zero grader was not counted separately"
+pass
+
+# The executor follows the same three states (#273). A never-launched executor
+# is a structural zero, never unknown cost; a failed executor that carries the
+# usage of a measured earlier turn has that usage summed AND is still counted
+# unknown for the turn it lost -- dropping either half misreports the run.
+EXSTATES="$TMP/exstates"
+mk_run "$EXSTATES" suite-a 0 with_skill 1 '{"schema":1,"cli_version":"1.2.3",
+  "passes":{"executor":{"status":"not_invoked","reason":"stub failed to start",
+      "usage":null,"model_usage":null,"total_cost_usd":null},
+    "grader":{"status":"not_invoked","reason":"n","usage":null,
+      "model_usage":null,"total_cost_usd":null}}}'
+mk_run "$EXSTATES" suite-b 0 with_skill 1 '{"schema":1,"cli_version":"1.2.3",
+  "passes":{"executor":{"status":"failed","reason":"follow-up turn 1: timed out",
+      "usage":{"input_tokens":100,"output_tokens":200,
+               "cache_creation_input_tokens":40,"cache_read_input_tokens":360},
+      "model_usage":null,"total_cost_usd":null},
+    "grader":{"status":"not_invoked","reason":"n","usage":null,
+      "model_usage":null,"total_cost_usd":null}}}'
+ex_warn="$("$COST" aggregate --run-tree "$EXSTATES" --out "$TMP/exstates.json" 2>&1 >/dev/null)" \
+  || fail "aggregate failed on a tree with a never-launched executor"
+eq() { python3 -c "
+import json
+d=json.load(open('$TMP/exstates.json'))
+print($1)"; }
+[ "$(eq "d['configs']['with_skill']['passes']['executor']['not_invoked']")" = "1" ] \
+  || fail "a never-launched executor was not counted as a structural zero"
+[ "$(eq "d['configs']['with_skill']['passes']['executor']['unknown_cost']")" = "1" ] \
+  || fail "expected exactly one unknown-cost executor: the failed one, not the never-launched one"
+[ "$(eq "d['configs']['with_skill']['passes']['executor']['tokens']['total']")" = "700" ] \
+  || fail "a failed executor's measured usage was not summed into the total"
+case "$ex_warn" in
+  *"no usage object"*) fail "a never-launched executor warned as unmeasured spend: $ex_warn" ;;
+  *) : ;;
+esac
 pass
 
 # ---------------------------------------------------------------------------

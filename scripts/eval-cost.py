@@ -61,11 +61,17 @@ itself is untrustworthy rather than that a hidden call happened.
 
 A PASS THAT FAILED IS NOT A PASS THAT COST NOTHING
 --------------------------------------------------
-`not_invoked` is a structural zero. `failed` means the call was launched and
-billed -- a full-timeout generation thrown away -- with its usage unrecoverable.
-Averaging the second into the first as zero under-reports spend on exactly the
-runs that wasted it, so unknown-cost passes are counted and reported, never
-folded into a total as zeros.
+`not_invoked` is a structural zero: no subprocess was started. `failed` means a
+subprocess was launched -- a full-timeout generation thrown away, a process
+that died without output -- and at least part of its usage is unrecoverable.
+Both passes follow the same contract (the runner's COST STATES; #273 brought
+the executor onto it, so a run the runner rejected after its session completed,
+or a session whose result reported an error and carried usage, is `ok` with
+its usage). Averaging `failed` into `not_invoked` as zero
+under-reports spend on exactly the runs that wasted it, so unknown-cost passes
+are counted and reported, never folded into a total as zeros. A `failed` pass
+may still carry usage -- an earlier turn that was measured -- and that part is
+summed; the pass is counted unknown for the part that is not.
 """
 
 from __future__ import annotations
@@ -176,13 +182,13 @@ def derive_pass(record: dict | None, label: str) -> dict:
     # much of itself is missing instead of implying zero.
     #
     # Two ways in, and keying only on `failed` missed the second. A pass can be
-    # recorded `ok` and still carry no usage object: the runner marks the
-    # executor `ok` whenever no execution error was set, even when the stream
-    # held no result event to read usage from, and the grader's success path
-    # takes whatever `payload.get("usage")` returns. Treating that as a measured
-    # zero is precisely the "unmeasured presented as measured" failure this
-    # ledger exists to prevent -- and it is worse than a visible gap, because a
-    # zero averages into a total and quietly drags it down.
+    # recorded `ok` and still carry no usage object: the grader's success path
+    # takes whatever `payload.get("usage")` returns, and a record written by a
+    # runner older than #273 marked the executor `ok` whenever no execution
+    # error was set, result event or not. Treating that as a measured zero is
+    # precisely the "unmeasured presented as measured" failure this ledger
+    # exists to prevent -- and it is worse than a visible gap, because a zero
+    # averages into a total and quietly drags it down.
     cost_unknown = status == "failed" or (status != "not_invoked"
                                           and record.get("usage") is None)
     if cost_unknown and status != "failed":

@@ -82,6 +82,7 @@ names and descriptions to decide what to load.
 | T3 | Show people names, not raw ids. | Manual, on walk cards and confirmations | none | Met. Walk cards and drafts name roles, circles, and projects. |
 | T4 | An error says what happened and what to do next. | Manual | none | Met in the sampled flows (`context`, `sense-tension`). |
 | T5 | Make implicit conventions explicit in the surface or a cited reference. | Manual | check 1 (cited paths resolve) | Met. Conventions live in `skills/shared/`. |
+| T6 | A list read covers the whole list: it pages until `has_next_page` is `false`, and it concludes that something is absent only from every page. | A surface that names a work-list tool cites `skills/shared/paged-list-reads.md` | **lint**, check 21 (the citation); the nightly `close-project` case (the behaviour) | Met (#569). Before it, the close flow, project triage and the async Tactical briefing read one page of actions as the whole list. |
 
 ## 3. CLI design
 

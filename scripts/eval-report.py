@@ -345,12 +345,15 @@ def cost_rows(cost, base_cost):
                          f"{fmt_usd(pass_entry.get('usd'))} | {delta} |")
 
     if unknown:
-        # Spend that was incurred and cannot be recovered. Saying so is the
-        # whole reason `failed` is distinguished from `not_invoked` upstream:
-        # reporting it as zero would understate the total silently.
+        # A pass that launched a subprocess whose usage cannot be read back
+        # (`failed`), or that reported no usage at all. Saying so is the whole
+        # reason `failed` is distinguished from `not_invoked` upstream: a pass
+        # that never launched cost nothing and is not counted here, and
+        # reporting the launched ones as zero would understate the total.
         noun = "pass was" if unknown == 1 else "passes were"
-        lines.append(f"\n> **{unknown} {noun} billed but reported no usage.** "
-                     "That cost is real and is missing from the totals above.")
+        lines.append(f"\n> **{unknown} {noun} launched with usage that could not be "
+                     "read back.** That cost is real and is missing from the "
+                     "totals above.")
 
     versions = (cost or {}).get("cli_versions") or []
     if len(versions) > 1:

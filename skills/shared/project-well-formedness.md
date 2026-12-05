@@ -31,7 +31,7 @@ Run the dimensions in order. A project is **well-formed** when the first family 
 
 **A2. Has a next-action.** Is there at least one concrete next physical action defined (an Action attached to the project)?
 
-> *Test:* `list_role_projects(role_id, include: ["actions"])` returns the project's actions inline. Zero actions on a `current` project -> **needs-next-action**. A project without a next-action is stalled by definition.
+> *Test:* `list_role_projects(role_id, include: ["actions"])`, paged to the end per `./paged-list-reads.md` Step 1, returns the project's actions inline. Zero actions on a `current` project -> **needs-next-action**. A project without a next-action is stalled by definition.
 
 **A3. Clear owner role.** Is the project owned by exactly one role, and is that role named clearly enough that a reader knows who is accountable?
 

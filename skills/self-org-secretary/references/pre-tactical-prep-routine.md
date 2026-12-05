@@ -9,7 +9,7 @@ Loaded as `../../shared/agentic-routines.md` defines the mechanism; this file de
 The registered prompt opens with the canonical scheduled-work preamble from `../../shared/actor-and-role-resolution.md` (acting Secretary agent + ids, circle, accountability, output channel, and the **"Draft only"** safeguard), then:
 
 1. **Resolve scope.** Confirm the acting Secretary agent and the target circle per `../../shared/actor-and-role-resolution.md` Steps 1-2, scoped to the one circle. Never bulk-load the roster (see `docs/solutions/tooling-decisions/glassfrog-v5-inherited-context-single-call.md`).
-2. **Read circle state** (the readable tools only):
+2. **Read circle state** (the readable tools only; page each list read to the end per `../../shared/paged-list-reads.md` Step 1):
    - `glassfrog_list_role_checklist_items` (for each role in the circle) — items and their status.
    - `glassfrog_list_role_metrics` (for each role in the circle) — metrics due or out of range.
    - `glassfrog_list_role_tensions` — unprocessed tensions on the circle's roles, as candidate agenda items.

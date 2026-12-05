@@ -20,7 +20,7 @@ This command is also offered implicitly by the `self-org-ai-governance` skill wh
 
 2. **Load the in-scope tensions.**
    - For `session`: read the in-conversation session-tension cache. Each cache entry has `{ tension_id, role_id, role_name, circle_name, body, suggested_venue, filed_at }`.
-   - For `recent` or a named circle: resolve the roster per `skills/shared/actor-and-role-resolution.md` Steps 1-2, then `glassfrog_list_role_tensions(role_id, status: "unprocessed")` per role, and aggregate.
+   - For `recent` or a named circle: resolve the roster per `skills/shared/actor-and-role-resolution.md` Steps 1-2, then `glassfrog_list_role_tensions(role_id, status: "unprocessed")` per role, each paged to the end per `skills/shared/paged-list-reads.md` Step 1, and aggregate.
 
 3. **Apply the supersession test** (`skills/shared/triage-gates.md` Step 4) across all candidate pairs:
    - For each pair (A, B), ask: "Would Tension A still be a felt gap if Tension B were resolved?"

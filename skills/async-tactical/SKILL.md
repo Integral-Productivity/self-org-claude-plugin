@@ -3,7 +3,7 @@ name: async-tactical
 description: >
   Read-only async Tactical briefing for one Holacracy circle, built for runs where no one is present: scheduled tasks, cloud routines, or a person who wants the Tactical picture without holding the meeting. Use when asked to "run tactical async", "run the async tactical for a named circle", "prep tactical without a meeting", or when a scheduled prompt asks for a circle's Tactical review. Resolves the actor and circle from GlassFrog, reads the circle's roles, checklist items, metrics, unprocessed tensions, projects and actions, flags stale and blocked projects, and returns one briefing with a gap marker for every section it could not read. It never writes to GlassFrog and never stops to ask a question; every suggested write is named as a command for a person to run later. For live, in-meeting Secretary capture, the user types /self-org:tactical instead.
 status: draft
-version: 0.2.1
+version: 0.2.2
 ---
 # Async Tactical briefing
 
@@ -44,7 +44,7 @@ Call `glassfrog_list_sub_roles` on the circle to get every role in it. If that t
 
 ### Step 3 -- Read circle state
 
-For each role in the circle, read what the server offers. Each read is independent: one failure does not stop the others.
+For each role in the circle, read what the server offers. Each read is independent: one failure does not stop the others. Page every list read to the end per `../shared/paged-list-reads.md` Step 1. A list cut short by a failed page gets the section's gap marker, not a short row: a missing next action is an absence, and Step 2 of that file draws absences only from the whole list.
 
 | Section | Tools |
 |---|---|

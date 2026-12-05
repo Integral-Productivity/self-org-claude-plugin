@@ -3,7 +3,7 @@ name: self-org-facilitator
 description: >
   Full Holacracy Facilitator skill for organizations using Holacracy and GlassFrog. Use this skill whenever you are asked to facilitate, run, prepare for, or guide a Holacracy meeting -- including Tactical meetings, Governance meetings, Role elections, and Strategy meetings. Also trigger for constitutional Facilitator duties: scheduling meetings, building agendas, processing tensions, guiding objection rounds, integrative elections, or auditing sub-circle records. Trigger even for adjacent requests like "let's run our tactical," "help me facilitate governance," "we need to elect a new Facilitator," "what should our strategy meeting cover," "am I handling this objection correctly?", or "help me process this tension." Use this skill any time meeting facilitation, constitutional process compliance, or Holacracy meeting governance is involved -- even if the word "facilitate" never appears.
 status: draft
-version: 2.1.1
+version: 2.1.2
 ---
 # Holacracy Facilitator
 
@@ -72,6 +72,8 @@ In Mode C, announce the limitation clearly at the start: "GlassFrog isn't connec
 | **Operations** | `glassfrog_list_role_checklist_items`, `glassfrog_list_role_metrics` (per role), `glassfrog_list_subrole_projects` (per circle) | Populate Tactical meeting agenda |
 | **Write-back** | `glassfrog_update_project`, `glassfrog_update_checklist_item`, `glassfrog_update_metric` | Update project status/definitions after meeting |
 | **Reference** | the `frequency` field on each checklist item and metric | Validate cadence settings (Weekly, Monthly, Quarterly) |
+
+Every list call above returns one page; read it to the end per `../shared/paged-list-reads.md` Step 1.
 
 **What GlassFrog cannot do via API**: Record checklist completions, log metric values, create new projects, or adopt governance changes. These happen in the GlassFrog UI. The AI facilitates the process and produces a written record; participants enter data directly.
 

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideation: Role-based Claude Project setup</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#ffffff;--line:#d9dce1;--tint:#eef3fb;--tintfg:#1d4f91;--warn:#fbf1e3;--warnfg:#8a4b08}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#e6e8eb;--muted:#a3abb6;--card:#1e2126;--line:#353a42;--tint:#1d2a3d;--tintfg:#9cc1f5;--warn:#3a2c19;--warnfg:#f0c27a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .25rem}
+h2{font-size:1.4rem;margin:2.5rem 0 .75rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
+h3{font-size:1.1rem;margin:0 0 .5rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:1rem 0}
+dl{display:grid;grid-template-columns:8.5rem 1fr;gap:.35rem .75rem;margin:.5rem 0 0}
+dt{font-weight:600;color:var(--muted)}dd{margin:0}
+.chips span{display:inline-block;background:var(--tint);color:var(--tintfg);border-radius:999px;padding:.05rem .6rem;font-size:.85rem;margin:0 .3rem .3rem 0}
+.callout{background:var(--warn);color:var(--warnfg);border-radius:8px;padding:.6rem .8rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+code{font-size:.9em}
+svg text{fill:var(--fg);font:13px sans-serif}
+svg .box{fill:var(--tint);stroke:var(--tintfg)}
+svg .arrow{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#ah)}
+footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
+details{margin:.5rem 0 1rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Ideation: Role-based Claude Project setup</h1>
+<p class="sub"><time datetime="2026-12-04">2026-12-04</time> · Focus: project instructions that load one GlassFrog role at thread start and keep the session in that role, plus a self-org skill that drafts those instructions and guides credential setup (human and/or agent).</p>
+</header>
+<details>
+<summary>Document metadata</summary>
+<dl>
+<dt>date</dt><dd>2026-12-04</dd>
+<dt>topic</dt><dd>role-based-claude-project-setup</dd>
+<dt>mode</dt><dd>repo-grounded</dd>
+</dl>
+</details>
+
+<section id="grounding-context">
+<h2>Grounding Context</h2>
+<h3>Codebase Context</h3>
+<ul>
+<li><strong>Role resolution already exists, but it asks.</strong> <code>skills/shared/actor-and-role-resolution.md</code> resolves actor, then role, then announces "Operating as <em>Role of Circle</em>". An operator who fills many roles is asked almost every time.</li>
+<li><strong>ADR-0027 (Accepted) sets the binding order:</strong> work item, then a declared <code>GlassFrog role:</code> line (in CLAUDE.md, project instructions, or a thread brief, issue #339), then domain, then ask, then unbound. Most of it is not built yet.</li>
+<li><strong>#339</strong> (ready-for-agent) adds the declared-role line. <strong>#340</strong> (ready-for-agent) bundles GlassFrog's official MCP beside GlassFrog Extended.</li>
+<li>The SessionStart hook (ADR-0008) only requests grounding and never asks questions. It cannot read a claude.ai project's name. The session itself can read project instructions.</li>
+<li>GlassFrog-writing commands are user-only. Command names follow ADR-0028. Live-org detail stays out of this public repo (ADR-0017).</li>
+<li><code>glassfrog-config</code> keeps GlassFrog Skill records and agent-skill links in git. GlassFrog cannot create agents through the API.</li>
+</ul>
+<h3>GlassFrog session surfaces (checked 2026-12-04)</h3>
+<ul>
+<li><strong>GlassFrog Extended</strong> publishes the Agent Skill <code>load-role-context</code>. It is read-only: get_me, paged list_my_roles, choose one role (ask if several), get_role_context, announce. It works with a human's key.</li>
+<li><strong>GlassFrog Official</strong> <code>startSession(target_id, external_session_id, include_skills, …)</code> returns role context and linked skills. A repeat call re-supplies context after compaction. A probe with a human connection returned "Not an agent", so it works only under an agent credential.</li>
+</ul>
+<h3>Claude product facts</h3>
+<ul>
+<li>Three project surfaces: claude.ai chat Projects, Cowork projects, and the Claude Projects beta (a coordinator plus threads). In the beta, project instructions hold at most 16,000 characters, go to each new thread, and a change reaches new threads only. Sources: <a href="https://code.claude.com/docs/en/claude-projects">Claude Projects docs</a>, <a href="https://support.claude.com/en/articles/9517075-what-are-projects">What are projects</a>.</li>
+<li>Connectors are account-level OAuth sign-ins, not per project. A second credential (an agent key) needs a second connector entry, and both connectors then reach every project.</li>
+</ul>
+</section>
+
+<section id="topic-axes">
+<h2>Topic Axes</h2>
+<ol>
+<li>Declaring the role: what the instructions say and how the session validates it.</li>
+<li>Identity and credentials: human connector, agent connector, Extended versus Official.</li>
+<li>Staying in role: thread start, compaction, remit boundaries, hand-offs.</li>
+<li>Keeping instructions current: governance changes after the instructions are drafted.</li>
+<li>Surface variety: chat Projects, Cowork, the Claude Projects beta, Claude Code.</li>
+</ol>
+</section>
+
+<section id="ranked-ideas">
+<h2>Ranked Ideas</h2>
+<nav><ol>
+<li><a href="#idea-1">A thin bootstrap, not a copied role</a></li>
+<li><a href="#idea-2">A declared actor, checked before any write</a></li>
+<li><a href="#idea-3">A setup doctor that proves the binding</a></li>
+<li><a href="#idea-4">Remit guard with three exits, including Individual Initiative</a></li>
+<li><a href="#idea-5">Agent sessions through startSession, keyed to the thread</a></li>
+<li><a href="#idea-6">Bind the project to a work item: a GlassFrog project or a goal</a></li>
+<li><a href="#idea-7">The instructions live in GlassFrog as a Skill</a></li>
+</ol></nav>
+
+<article id="idea-1">
+<h3>Idea 1. A thin bootstrap, not a copied role</h3>
+<p>A new self-org skill drafts Claude Project instructions for one role. The draft does not paste the role's purpose, accountabilities, and policies as a frozen copy. It holds a short bootstrap: the <code>GlassFrog role:</code> line (name and id), the declared actor (Idea 2), a startup procedure ("first turn: load this role's live context, then announce"), a remit rule (Idea 4), and a short role summary for orientation only. The skill writes one output per surface: the beta's 16,000-character instruction field, a Cowork folder CLAUDE.md, a chat Project instruction box, or a repo CLAUDE.md line. It reports the character count.</p>
+<svg viewBox="0 0 640 120" width="100%" role="img" aria-label="Instructions stub leads to a startup call that loads live role context">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect class="box" x="10" y="30" width="170" height="60" rx="8"/><text x="22" y="56">Project instructions</text><text x="22" y="76">role line + startup step</text>
+<rect class="box" x="235" y="30" width="170" height="60" rx="8"/><text x="247" y="56">First turn of a thread</text><text x="247" y="76">validate, load context</text>
+<rect class="box" x="460" y="30" width="170" height="60" rx="8"/><text x="472" y="56">Live GlassFrog role</text><text x="472" y="76">always current</text>
+<path class="arrow" d="M182,60 L231,60"/><path class="arrow" d="M407,60 L456,60"/>
+</svg>
+<dl>
+<dt>Axis</dt><dd>1. Declaring the role (also 5. Surface variety)</dd>
+<dt>Basis</dt><dd>direct: ADR-0027 order 2 names "a `GlassFrog role:` line in CLAUDE.md, project instructions or a thread brief"; #339 asks for that line so the directive need not ask. external: the beta sends instructions to each new thread, and a change reaches new threads only, so copied role text goes stale in old threads.</dd>
+<dt>Rationale</dt><dd>It turns the operator's main ask (a drafting skill) into the #339 contract, and it keeps governance in GlassFrog, where it changes. The role is read live, so the instructions stay small and rarely need a redraft.</dd>
+<dt>Downsides</dt><dd>Each thread spends one or two tool calls at start. The startup step is prose, so the model can skip it; Idea 3 checks for that. A new skill needs a name that fits ADR-0028.</dd>
+<dt>Confidence</dt><dd>80%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article id="idea-2">
+<h3>Idea 2. A declared actor, checked before any write</h3>
+<p>The instructions name who acts: the human role filler, or an AI agent that fills the role. The startup step calls get_me on the GlassFrog connector the project uses and compares the result with the declared actor and the role's fillers. If they do not match, the thread works read-only and says why. The skill's setup guide walks each path: human (one connector, the person's key), agent (assign the agent to the role in GlassFrog, make its key, add a second connector entry with a distinct name), or both (read as either, write only as the declared actor).</p>
+<div class="scroll"><table>
+<thead><tr><th>Path</th><th>Connector</th><th>Startup call</th><th>Writes appear as</th></tr></thead>
+<tbody>
+<tr><td>Human</td><td>GlassFrog Extended, person's key</td><td>load-role-context with the declared role (no question)</td><td>the person</td></tr>
+<tr><td>Agent</td><td>GlassFrog Official or a second Extended entry, agent key</td><td>startSession(target_id = role)</td><td>the agent</td></tr>
+<tr><td>Both</td><td>both entries present account-wide</td><td>get_me on the declared connector</td><td>only the declared actor</td></tr>
+</tbody></table></div>
+<dl>
+<dt>Axis</dt><dd>2. Identity and credentials</dd>
+<dt>Basis</dt><dd>direct: startSession returned "Not an agent" for a human connection; actor-and-role-resolution.md already treats the actor as a person or an AI agent. external: connectors are account-level, so a project cannot choose a credential by itself; only the instructions can name which one to use.</dd>
+<dt>Rationale</dt><dd>The operator's open question was how to tune the GlassFrog session skills for each credential. The answer depends on the actor, and a wrong actor is the one failure that changes the record (writes signed by the wrong person or agent).</dd>
+<dt>Downsides</dt><dd>Both connectors appear in every project, so the model can still pick the wrong tool prefix; the rule reduces this but cannot remove it. Agent setup has manual steps in GlassFrog that no API can do.</dd>
+<dt>Confidence</dt><dd>75%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article id="idea-3">
+<h3>Idea 3. A setup doctor that proves the binding</h3>
+<p>A read-only check, run as the first message in a new thread of the project. It reports pass or fail for each part: the role line is present and resolves; the declared actor matches get_me; the actor fills the role; startSession works when the actor is an agent; the instructions fit the surface's size limit and hold no secret or API key. The first real test project becomes the acceptance case; a synthetic twin goes into evals so the public repo holds no live detail.</p>
+<dl>
+<dt>Axis</dt><dd>1. Declaring the role (also 2. Identity)</dd>
+<dt>Basis</dt><dd>direct: CLAUDE.md "The install path is a checked claim" and the grounding-readout rule against reporting health from absent evidence; the evals harness already runs a validate-only session shape check. reasoned: a setup that spans GlassFrog, a connector, and an instruction box fails silently in three places, so a guided setup needs a check at its end.</dd>
+<dt>Rationale</dt><dd>It gives the operator a clear "done" for setup and makes the first test project repeatable for the next role and the next person.</dd>
+<dt>Downsides</dt><dd>It overlaps <code>/self-org:context</code>; it may be better as a mode of that command than a new one.</dd>
+<dt>Confidence</dt><dd>70%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article id="idea-4">
+<h3>Idea 4. Remit guard with three exits, including Individual Initiative</h3>
+<p>The drafted instructions include a remit rule generated from the role's accountabilities and domains. When a request falls outside them, the thread names the boundary and offers three exits, never a silent step outside the role:</p>
+<ol>
+<li><strong>Hand off.</strong> Name the likely owning role and offer to capture a tension (through the tension-capture subagent) or a request to that role.</li>
+<li><strong>Act as a Partner, not in a role.</strong> Some work serves the organization but no role: the Article 2 duties (transparency, processing, prioritization) and Relational Agreements (2.4). The thread says it now acts "as a Partner of the Organization" and claims no role authority for that work.</li>
+<li><strong>Take Individual Initiative (Constitution v5.0 section 4.3).</strong> A guarded path with these rails:
+<ul>
+<li><em>Gate.</em> Before acting, the thread shows the four 4.3.1 conditions and the human confirms each one: (a) good faith to serve some role's purpose or accountabilities (name the role), (b) more tension resolved or prevented than created, (c) no spending beyond what the Partner is already authorized to spend, (d) if a policy or domain is violated, much value lost by waiting for permission or governance. One "no" stops the path.</li>
+<li><em>Human only.</em> 4.3 grants this to a Partner. When the declared actor (Idea 2) is an AI agent, the thread does not take Individual Initiative; it asks its human Partner, or uses exit 1.</li>
+<li><em>Communication and restoration (4.3.2).</em> After the act, the thread drafts the explanation for each Role Lead who may be significantly impacted, records the act in the session binding (source: individual-initiative), and keeps an open loop until the explanations are sent. A Role Lead's later request to stop similar initiative is noted as a standing limit for this project.</li>
+<li><em>Pattern check.</em> A second initiative of the same kind in one project prompts a tension: repeated initiative points at a governance gap.</li>
+</ul></li>
+</ol>
+<dl>
+<dt>Axis</dt><dd>3. Staying in role</dd>
+<dt>Basis</dt><dd>direct: Constitution v5.0 section 4.3 "Individual Initiative", 4.3.1 "Allowed Situations" (four conditions, all must be true) and 4.3.2 "Communication &amp; Restoration" (explain to impacted Role Leads, help resolve tensions on request, refrain on request, prioritize this over regular work), at HolacracyOne commit cc93b0b, the version pinned by ADR-0026; Article 2 duties apply "in your Roles or as a Partner of the Organization". direct: the SessionStart directive already says "If work crosses into another role's remit, name the boundary and mark a chapter"; ADR-0027 plans a PreToolUse remit warning (#64) that is not built. reasoned: a claude.ai project has no hooks, so prose in the instructions is the only guard available there.</dd>
+<dt>Rationale</dt><dd>"Operate within a role context for the whole session" means more than loading context once, but a hard wall would forbid moves the Constitution allows. Three named exits keep the guard honest to the Constitution: the role stays the default, Partner work is labeled as such, and Individual Initiative is possible but gated, attributed, and followed by restoration.</dd>
+<dt>Downsides</dt><dd>Prose guards are soft. A role with vague accountabilities gives a weak guard. The four conditions are the Partner's own beliefs, so the gate makes them explicit but cannot verify them. "AI agents may not take Individual Initiative" is an inference from "As a Partner"; it needs a decision of record (an ADR) before it ships.</dd>
+<dt>Confidence</dt><dd>70%</dd>
+<dt>Complexity</dt><dd>Low</dd>
+</dl>
+</article>
+
+<article id="idea-5">
+<h3>Idea 5. Agent sessions through startSession, keyed to the thread</h3>
+<p>For the agent path, the startup step calls GlassFrog Official startSession with the role (or work item) as target_id and a stable thread id as external_session_id. After compaction, or when the role context is no longer visible, the thread calls it again, which returns the same session with full context. For the human path the same rule uses load-role-context.</p>
+<dl>
+<dt>Axis</dt><dd>2. Identity (also 3. Staying in role)</dd>
+<dt>Basis</dt><dd>direct: the Official server's instructions say a repeat startSession call "is safe: you get the same session back with its full context", and ask for external_session_id when the client has a stable id; ADR-0027 names startSession for agents as a later store (#340). external: AWS STS AssumeRole issues a role session with a caller-chosen session name, the same shape.</dd>
+<dt>Rationale</dt><dd>It uses GlassFrog's own session model instead of inventing one, and it covers compaction, which the thin bootstrap alone does not.</dd>
+<dt>Downsides</dt><dd>It depends on #340 and on an agent existing and filling the role. Whether a Claude thread exposes a stable id to the model is not confirmed.</dd>
+<dt>Confidence</dt><dd>60%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article id="idea-6">
+<h3>Idea 6. Bind the project to a work item: a GlassFrog project or a goal</h3>
+<p>When a Claude Project exists for one outcome, the instructions name the GlassFrog work item it serves. The role always comes from that item's owner. Two forms share one binding line:</p>
+<ul>
+<li><strong>Project form.</strong> The instructions name a GlassFrog project. The thread starts with the project's next actions and its definition of done, and the remit guard (Idea 4) also checks fit with that project's outcome.</li>
+<li><strong>Goal form.</strong> The instructions name a GlassFrog goal. The thread starts with a progress check: the goal's targets, then the latest progress on each target, then the projects that support the goal. From that view it proposes the next logical step to move the goal forward: advance one supporting project, start a new one, or report that a target has no supporting project.</li>
+</ul>
+<p>Each form is also a command that any thread can start, not only a Claude Project: <code>/self-org:advance-project</code> and <code>/self-org:advance-goal</code>. The Project instructions then only name the item and tell the first turn to run the matching command. The commands read first and propose; any write (a progress update, a new project, a new action) waits for the user's confirmation, so both are user-only commands.</p>
+<dl>
+<dt>Axis</dt><dd>1. Declaring the role (also 3. Staying in role)</dd>
+<dt>Basis</dt><dd>direct: ADR-0027 puts the work item first in the resolution order, above a declared role. direct: GlassFrog Extended already reads goals (<code>glassfrog_get_goal</code>, <code>glassfrog_list_goal_targets</code>, <code>glassfrog_list_target_progress</code>, <code>glassfrog_list_goal_progress</code>, <code>glassfrog_list_goal_supporting_projects</code>), so the goal form needs no new server tool. direct: neither "advance" nor "goal" is in <code>evals/command-names.txt</code>, so lint check 18 fails both names today. Correction (sequencing run): the file header says to add a word in the same PR as the command that needs it, and to amend ADR-0028 only for a new kind. "advance" is a new verb and "goal" a new item, so the word list changes and ADR-0028 does not. reasoned: the first test project is named for an outcome, not for a role.</dd>
+<dt>Rationale</dt><dd>It gives each thread a purpose and a definition of done, not only a role, and it links Claude work back to the GlassFrog record. The goal form makes the thread start from evidence (target progress) and end with a choice of next step, which is the Practical half of goal work that is easy to skip.</dd>
+<dt>Downsides</dt><dd>When the item closes, the instructions point at a closed item; the doctor (Idea 3) must catch that. A goal with no targets or no progress gives a thin start; the command must say so, not invent a status. Two new commands add a verb and a noun to the vocabulary, which needs an ADR amendment and surface-map rows. Long-lived projects that serve many outcomes fit the role-only form better.</dd>
+<dt>Confidence</dt><dd>60%</dd>
+<dt>Complexity</dt><dd>Low</dd>
+</dl>
+</article>
+
+<article id="idea-7">
+<h3>Idea 7. The instructions live in GlassFrog as a Skill</h3>
+<p>The role-specific operating guidance (how this role works with Claude) is stored as a GlassFrog Skill linked to the role, kept in git through glassfrog-config. startSession returns it for agents; the human path reads it with get_skill. The Claude Project instructions shrink to the bootstrap, so a guidance change reaches old threads on their next startup, not only new ones.</p>
+<dl>
+<dt>Axis</dt><dd>4. Keeping instructions current</dd>
+<dt>Basis</dt><dd>direct: glassfrog-config makes git the source of truth for Skills and syncs agent-skill links (ADR 0011); startSession accepts include_skills. external: the beta's "changes reach new threads only" rule.</dd>
+<dt>Rationale</dt><dd>It solves drift at the source and shares one guidance text between the human and agent paths.</dd>
+<dt>Downsides</dt><dd>It spans two repos and the GlassFrog Skill model; it is the most work. Skill links sync only for the calling agent, so the human path needs its own read.</dd>
+<dt>Confidence</dt><dd>55%</dd>
+<dt>Complexity</dt><dd>High</dd>
+</dl>
+</article>
+</section>
+
+<section id="sequencing">
+<h2>Sequencing the Survivors</h2>
+<p>Second ce-ideate run, 2026-12-04: "How might we move forward on the available ideas as a sequenced set?" Five frames (pain, inversion, leverage, analogy, assumption-breaking) produced 35 strategies. After merge and dedupe, 14 remained; 7 survive below. Every frame, without prompting, put a hand-written walking skeleton on the Market Positioning project near the front.</p>
+<h3>Recommended order</h3>
+<div class="scroll"><table>
+<thead><tr><th>Stage</th><th>Work</th><th>Ideas</th><th>Owner</th><th>Gate to the next stage</th></tr></thead>
+<tbody>
+<tr><td>0. Today, no code</td><td>Hand-write a 20-line block in Market Positioning: role line, actor line, work-item line, startup read, announce. Run 3 to 5 threads. Log each friction.</td><td>1, 2, 6 (by hand)</td><td>Kraig</td><td>Role confirmed; 3 clean thread starts; friction log has entries.</td></tr>
+<tr><td>1. One docs PR</td><td>Doctor checks as BDD scenarios in a new issue. Draft ADR "agents take no Individual Initiative" (Proposed). No ADR-0028 change.</td><td>3 (spec), 4 (decision)</td><td>Agent drafts, Kraig decides</td><td>ADR status chosen by Kraig; doctor issue triaged ready-for-agent.</td></tr>
+<tr><td>2. Code slice (lfg)</td><td>One declaration block: #451 work item first, then #339 role, plus the actor line checked with <code>get_me</code>. Doctor v0 reads the block.</td><td>2, 3, 6 (binding)</td><td>Agent</td><td>Market Positioning opens with no role question; doctor green on the live project and on a synthetic twin.</td></tr>
+<tr><td>3. Code slice</td><td>Drafter, built to pass the doctor, with a per-surface character count.</td><td>1</td><td>Agent</td><td>Drafter output passes doctor in an offline test; a mutated file fails it.</td></tr>
+<tr><td>4. Code slice</td><td>Remit guard, human exits (hand off, act as Partner, Individual Initiative with 4.3.1 conditions and 4.3.2 explanation).</td><td>4</td><td>Agent</td><td>Stage 1 ADR is Accepted first.</td></tr>
+<tr><td>5. Code slice</td><td><code>/self-org:advance-project</code> and <code>/self-org:advance-goal</code>, with the two words added to <code>evals/command-names.txt</code> in the same PR.</td><td>6 (commands)</td><td>Agent</td><td>Stage 2 binding used in real sessions for 2 weeks.</td></tr>
+<tr><td>Parked</td><td>Agent path (startSession) and guidance as a GlassFrog Skill, each with a trigger and a delete-by date.</td><td>5, 7</td><td>Kraig</td><td>Trigger fires (a second agent, or a 1-hour spike passes), or the idea is deleted on its date.</td></tr>
+</tbody></table></div>
+<h3>Surviving strategies</h3>
+<ol>
+<li><strong>Walking skeleton on Market Positioning.</strong> Hand-write the block before any code, and let the friction log order stages 2 to 5. Basis: external: walking skeleton; direct: the role mapping is an inference, so the run also confirms it. Risk: one role may not represent the others. Confidence 85%.</li>
+<li><strong>One declaration block, work item first.</strong> Fold #451, #339 and the actor line into one slice, in the ADR-0027 order. Basis: direct: #339 and #451 are ready-for-agent P2 and add lines to the same instructions. Risk: designing the block before Stage 0 shows what a real block needs; so Stage 0 comes first. Confidence 80%.</li>
+<li><strong>Doctor as the executable spec.</strong> Each later slice is "the PR that turns check N green". Basis: external: outside-in BDD; direct: the repo rule that each check gets a mutation case. Risk: the doctor sees only pasted text and live reads, not per-thread connector state. Confidence 75%.</li>
+<li><strong>Decide before building the guard.</strong> The agent-initiative ADR is the only decision that blocks code; command words do not need an ADR. Basis: direct: <code>evals/command-names.txt</code> header. Risk: a decision made before use may change later. Confidence 80%.</li>
+<li><strong>Trust tiers as the gate rule.</strong> Human read-only, then human write, then remit exits, then agent, then shared guidance. Basis: direct: GlassFrog-writing commands are user-only; startSession is agent-only. Risk: the agent tier can wait a long time. Confidence 70%.</li>
+<li><strong>Park with triggers and delete-by dates.</strong> Ideas 5 and 7 leave the work in progress with a written trigger. Basis: external: WIP limits; direct: one agent exists. Risk: the safety value of a parked idea is lost; Idea 4 is therefore not parked. Confidence 75%.</li>
+<li><strong>Time-boxed agent spike as the entry ticket to Idea 5.</strong> One hour with the agent credential as a second connector; record the result in <code>docs/solutions</code>. Basis: direct: startSession returned "Not an agent" on the human connection. Risk: the credential reaches every project because connectors are account-level, so remove the connector after the spike. Confidence 60%.</li>
+</ol>
+<h3>Rejected sequencing strategies</h3>
+<div class="scroll"><table>
+<thead><tr><th>Strategy</th><th>Reason rejected</th></tr></thead>
+<tbody>
+<tr><td>Ship #71 (session log) first</td><td>It delays visible value and can grow into infrastructure the first project does not need. It stays the unlock for #452 to #454.</td></tr>
+<tr><td>GlassFrog Skill (Idea 7) first</td><td>A role-linked Skill may not reach a human session, because startSession is agent-only. Parked with a trigger.</td></tr>
+<tr><td>Agent onboarding (Claudia) first</td><td>It skips the acceptance case Kraig named.</td></tr>
+<tr><td>Fixed release train (1.19, 1.20, 1.21)</td><td>Fixed release contents force scope before evidence. release-please releases each <code>feat:</code> merge anyway.</td></tr>
+<tr><td>File all 7 ideas as issues at once</td><td>Seven issues read as seven commitments. File each issue when its stage starts.</td></tr>
+<tr><td>One idea per release, ordered by reversibility</td><td>Merged into the trust tiers.</td></tr>
+<tr><td>Three hand-written projects before code</td><td>Merged into the walking skeleton as an option if Market Positioning alone is not enough evidence.</td></tr>
+</tbody></table></div>
+<p class="callout">Critique ran in this session without a separate fresh-context verifier, to keep cost low. Web research was skipped; the strategies lean on known practice (walking skeleton, BDD, WIP limits).</p>
+</section>
+
+<section id="rejection-summary">
+<h2>Rejection Summary</h2>
+<p class="callout">Critique ran in this session without a separate fresh-context verifier, to keep cost low. Read the confidence values with that in mind.</p>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Idea</th><th>Reason rejected</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Paste the full role (purpose, accountabilities, policies) into the instructions</td><td>Duplicates a stronger idea: Idea 1 reads the role live, which avoids stale copies.</td></tr>
+<tr><td>2</td><td>Separate output generators per surface</td><td>Merged into Idea 1 as output profiles.</td></tr>
+<tr><td>3</td><td>Auto-create one agent per role</td><td>Not actionable: GlassFrog cannot create agents through the API. The manual steps sit in Idea 2's guide.</td></tr>
+<tr><td>4</td><td>Read with the agent, write with the human (split credentials)</td><td>Too expensive relative to value; covered by the "both" path in Idea 2.</td></tr>
+<tr><td>5</td><td>Drift stamp in the instructions, compared at thread start</td><td>Weaker than Idea 7 and Idea 1; with live reads there is little to drift.</td></tr>
+<tr><td>6</td><td>Seed role facts into project memory instead of instructions</td><td>Not grounded: project memory is written by sessions and is not a governed source.</td></tr>
+<tr><td>7</td><td>One project per circle, one thread per role</td><td>Better handled as a brainstorm variant of Idea 1; it changes the operator's project model.</td></tr>
+<tr><td>8</td><td>A role-specific persona voice</td><td>Below the ambition floor: decoration with no governance effect.</td></tr>
+<tr><td>9</td><td>Write a role note at each thread close</td><td>Scope overrun: already the Close stage of <code>/self-org:close-project</code>.</td></tr>
+<tr><td>10</td><td>Instruction-block linter</td><td>Merged into Idea 3.</td></tr>
+<tr><td>11</td><td>Synthetic instruction templates per Core Role</td><td>Already covered: the four Core Role skills hold this guidance.</td></tr>
+<tr><td>-</td><td>axis: Surface variety</td><td>No standalone survivor; covered inside Idea 1's output profiles.</td></tr>
+</tbody></table></div>
+</section>
+
+<footer class="composition-signal">Composed 2026-12-04T17:43Z, revised 2026-12-04T18:00Z (Individual Initiative), 2026-12-04T18:30Z (goal form, advance-goal and advance-project), and 2026-12-04T19:30Z (sequencing run), by ce-ideate from the operator's request to add role-based setup and support for Claude Projects.</footer>
+</main>
+</body>
+</html>

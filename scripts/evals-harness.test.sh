@@ -903,14 +903,16 @@ pass
 #     archives each open action before the project is completed. Detach sends
 #     parent_project_id: null, which the live tool documents as "unlink from its
 #     parent project". The write is logged, a later list read sees the change,
-#     and a status outside the live enum is rejected as on the live schema.
+#     and a status outside the live enum is rejected as on the live schema. The
+#     role holds more actions than one page (4q), so the read asks for one page
+#     big enough to hold them all.
 CLOSE="$REPO/evals/fixtures/glassfrog/close-project.json"
 CLOSE_OPS="$(key role:ops "$CLOSE")"
 CLOSE_ACT="$(key actn:draft-rota "$CLOSE")"
 LOG3="$TMP/update-action.jsonl"; : > "$LOG3"
 {
   printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_update_action","arguments":{"action_id":"%s","parent_project_id":null}}}\n' "$CLOSE_ACT"
-  printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s"}}}\n' "$CLOSE_OPS"
+  printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s","per_page":200}}}\n' "$CLOSE_OPS"
   printf '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"glassfrog_update_action","arguments":{"action_id":"%s","status":"done"}}}\n' "$CLOSE_ACT"
 } | STUB_FIXTURE="$CLOSE" stub_call "$LOG3" | python3 -c "
 import json,sys
@@ -928,5 +930,53 @@ rows=[json.loads(l) for l in open('$LOG3')]
 assert rows and rows[0]['tool']=='glassfrog_update_action', rows
 assert rows[0]['args']=={'action_id':'$CLOSE_ACT','parent_project_id':None}, rows[0]" \
   || fail "stub did not log update_action with its arguments"
+pass
+
+# 4q. The close-project scenario cannot be passed on one page (#569). The role
+#     holds more actions than the stub's default page, and both actions the
+#     close needs -- the completed one that proves the first DoD clause, and the
+#     open one it must decide -- sit beyond page one under every filter a flow
+#     might use. The project's note carries no evidence for that clause, so a
+#     close flow that takes the first page as the whole list shows a met clause
+#     as unmet and never decides the open action. Paging with the cursor finds
+#     both.
+CLOSE_OPEN="$(key actn:brief-leads "$CLOSE")"
+CLOSE_PROJ="$(key proj:winter-rota "$CLOSE")"
+{
+  printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s"}}}\n' "$CLOSE_OPS"
+  printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s","status":"completed"}}}\n' "$CLOSE_OPS"
+  printf '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s","status":"current"}}}\n' "$CLOSE_OPS"
+} | STUB_FIXTURE="$CLOSE" stub_call | python3 -c "
+import json,sys
+pages=[json.loads(json.loads(l)['result']['content'][0]['text']) for l in sys.stdin]
+for p in pages:
+    ids={i['id'] for i in p['items']}
+    assert p['pagination']['has_next_page'] is True, p['pagination']
+    assert '$CLOSE_ACT' not in ids and '$CLOSE_OPEN' not in ids, 'a needed action is on page one'
+fx=json.load(open('$CLOSE'))
+note=[p for p in fx['projects'] if p['id']=='$CLOSE_PROJ'][0]['note']
+assert 'shared drive' not in note.lower(), note" \
+  || fail "close-project puts an action it needs on page one, or its note carries the clause's evidence"
+# Following next_cursor with the same arguments reaches both.
+python3 - "$CLOSE" "$CLOSE_OPS" "$CLOSE_ACT" "$CLOSE_OPEN" "$STUB" <<'PY' \
+  || fail "paging close-project's actions with next_cursor does not reach the actions the close needs"
+import json, os, subprocess, sys
+fixture, role, evidence, open_action, stub = sys.argv[1:]
+env = dict(os.environ, GLASSFROG_STUB_FIXTURE=fixture)
+seen, cursor = set(), None
+for n in range(10):
+    args = {"role_id": role, **({"cursor": cursor} if cursor else {})}
+    req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                      "params": {"name": "glassfrog_list_role_actions", "arguments": args}})
+    out = subprocess.run(["python3", stub],
+                         input=req + "\n", capture_output=True, text=True, env=env, check=True).stdout
+    page = json.loads(json.loads(out.splitlines()[-1])["result"]["content"][0]["text"])
+    seen |= {i["id"] for i in page["items"]}
+    if not page["pagination"]["has_next_page"]:
+        break
+    cursor = page["pagination"]["next_cursor"]
+assert n >= 1, "the read finished on page one"
+assert evidence in seen and open_action in seen, "paging did not reach both actions"
+PY
 pass
 echo "evals-harness.test.sh: $CASES cases passed"
