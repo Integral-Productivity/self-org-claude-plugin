@@ -450,18 +450,19 @@ PY
 pass
 
 # 4h4. The records of live work-list behaviour carry their provenance (#549). The
-#      stub's docstring names both probes, their dates and the per_page the second
-#      one passed; none of the three records (docstring, ID-resolution reference,
-#      close flow's evidence read) claims "in one call"; no work-list tool
-#      description claims "every status" or omits the paging note; the
-#      ID-resolution reference records the completed-action probe; neither record
-#      says the 2026-10-08 probe's role held no completed action (only that none
-#      came back, and that whether it held one was not checked); both still name
-#      `completed` from list_my_projects as unobserved, and both say no probe saw
-#      a result span more than one page; both name the completed actions the
-#      2026-12-02 probe saw. How the close flow pages its evidence
-#      read is #569's, not this check's. These are text checks on purpose: the
-#      defect was a false record, not a wrong behaviour.
+#      two records are the stub's docstring and the ID-resolution reference.
+#      The docstring names both probe dates, and the reference names 2026-12-02.
+#      In each record the 2026-12-02 (#549) sentence names `per_page: 500`,
+#      `has_next_page: false` and a non-zero count of completed actions. Neither
+#      record says the 2026-10-08 probe's role held no completed action, and each
+#      says whether it held one was not checked; the reference does not say none
+#      was on hand. Each still names `completed` from list_my_projects as not
+#      observed and a multi-page result as inferred. No work-list tool
+#      description says "every status", and each has a paging note. "In one call"
+#      appears in neither record nor in the close flow's Step 1 evidence read.
+#      How the close flow pages that read is #569's, not this check's. These are
+#      text checks on purpose: the defect was a false record, not a wrong
+#      behaviour.
 cat > "$TMP/provenance.py" <<'PY'
 import ast, re, sys
 stub_path, resolution_path, close_path = sys.argv[1:]
@@ -469,7 +470,7 @@ tree = ast.parse(open(stub_path).read())
 doc = ast.get_docstring(tree) or ""
 flat = " ".join(doc.split())
 problems = []
-for needle in ("2026-10-08", "2026-12-02", "per_page"):
+for needle in ("2026-10-08", "2026-12-02"):
     if needle not in flat:
         problems.append(f"stub docstring does not name {needle!r}")
 tools = None
@@ -509,6 +510,12 @@ if "2026-12-02" not in resolution:
 for label, text in (("stub docstring", flat), ("ID-resolution reference", resolution)):
     if not re.search(r"2026-12-02 \(#549\)[^.]*\b[1-9]\d* `?completed`?", text):
         problems.append(f"{label}'s 2026-12-02 record does not name the completed actions it saw")
+    # The same sentence names the page size the probe passed and that its result
+    # fit on one page: what makes the probe a single-page observation.
+    if not re.search(r"2026-12-02 \(#549\)[^.]*\bper_page: 500\b", text):
+        problems.append(f"{label}'s 2026-12-02 record does not name per_page: 500")
+    if not re.search(r"2026-12-02 \(#549\)[^.]*\bhas_next_page: false\b", text):
+        problems.append(f"{label}'s 2026-12-02 record does not name has_next_page: false")
 # No probe saw a second page (the 2026-12-02 result had has_next_page false), so
 # what a multi-page result holds is inference. Both records must say so.
 if not re.search(r"Extrapolated, not observed: .*a result spanning more than one page", flat):
@@ -623,6 +630,19 @@ provenance_mutant stub-12-02-no-completed stub "$STUB" \
 # shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
 provenance_mutant resolution-12-02-no-completed resolution "$RESOLUTION" \
   '5 `completed` and 2 `current`' 'all `current`'
+# The 2026-12-02 arguments and page flag taken out of each record. The stub
+# still says `per_page` elsewhere, so only the anchored pin kills these.
+provenance_mutant stub-12-02-no-per-page stub "$STUB" \
+  'list_role_actions(role_id, per_page: 500)' 'list_role_actions(role_id)'
+provenance_mutant resolution-12-02-no-per-page resolution "$RESOLUTION" \
+  'glassfrog_list_role_actions(role_id, per_page: 500)' 'glassfrog_list_role_actions(role_id)'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant stub-12-02-no-last-page stub "$STUB" \
+  'on one page
+  (`has_next_page: false`)' 'on one page'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-12-02-no-last-page resolution "$RESOLUTION" \
+  'on one page (`has_next_page: false`)' 'on one page'
 # shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
 provenance_mutant close-in-one-call close "$CLOSE_FLOW" \
   'Call `glassfrog_list_role_actions(role_id)`' \
