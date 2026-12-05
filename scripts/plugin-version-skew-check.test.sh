@@ -315,4 +315,76 @@ echo "$out" | grep -q 'NOT a pass' || fail "expected an explicit not-a-pass mess
 # comparable rather than getting a bare error.
 echo "$out" | grep -q 'desktop app copy' || fail "absent channels must still be listed; got: $out"
 
+# ---------------------------------------------------------------------------
+# 19. Per channel (#577). The readout's channel stamp says which COPY each
+#     session ran. A stale desktop-app copy must alarm on its own row, even
+#     when the cache sessions are current; one "loaded" row for the oldest
+#     version would not say which copy to fix.
+# ---------------------------------------------------------------------------
+mkloaded_pc() {  # mkloaded_pc PATH PER_CHANNEL_JSON
+  python3 - "$1" "$2" <<'PYF'
+import json, sys
+pc = json.loads(sys.argv[2])
+seen, unstamped = {}, 0
+for c in pc.values():
+    for v, n in c.get("versions", {}).items():
+        seen[v] = seen.get(v, 0) + n
+    unstamped += c.get("no_version", 0)
+d = {"sessions": sum(c["sessions"] for c in pc.values()),
+     "plugin_versions_seen": seen,
+     "sessions_without_plugin_version": unstamped,
+     "per_channel": pc}
+json.dump(d, open(sys.argv[1], "w"))
+PYF
+}
+mkloaded_pc "$TMP/pc-desktop-stale.json" '{
+  "cache": {"sessions": 4, "fired": 4, "conditional": 0, "versions": {"0.12.0": 4}, "no_version": 0},
+  "desktop-app": {"sessions": 2, "fired": 0, "conditional": 0, "versions": {"0.11.0": 2}, "no_version": 0}}'
+out="$(bash "$SCRIPT" --dry-run --fixture-root "$R3" --stable-version 0.12.0 \
+        --loaded-json "$TMP/pc-desktop-stale.json" 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] || fail "a stale desktop-app copy must alarm per channel, got $rc: $out"
+tbl="$(console_table "$out")"
+echo "$tbl" | grep -E 'loaded \(desktop-app\) +0\.11\.0 +BEHIND' >/dev/null \
+  || fail "expected a BEHIND row for the desktop-app channel; got: $out"
+echo "$tbl" | grep -E 'loaded \(cache\) +0\.12\.0 +ok' >/dev/null \
+  || fail "expected an ok row for the cache channel; got: $out"
+skewrows="$(printf '%s\n' "$out" | grep '^| `')"
+echo "$skewrows" | grep -q 'loaded (desktop-app)' || fail "the alarm must name the desktop-app channel; got: $out"
+echo "$skewrows" | grep -q 'loaded (cache)' && fail "a current channel must not be listed as skew: $out"
+
+# 20. A known channel with no sessions in the window is n/a, not clear and not
+#     an alarm. It still emits a row: a channel with nothing to say says so.
+mkloaded_pc "$TMP/pc-cache-only.json" '{
+  "cache": {"sessions": 4, "fired": 4, "conditional": 0, "versions": {"0.12.0": 4}, "no_version": 0}}'
+out="$(bash "$SCRIPT" --dry-run --fixture-root "$R3" --stable-version 0.12.0 \
+        --loaded-json "$TMP/pc-cache-only.json" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || fail "one current channel and no other sessions should be clear, got $rc: $out"
+for chan in desktop-app checkout; do
+  echo "$out" | grep -E "loaded \($chan\) +— +n/a" >/dev/null \
+    || fail "an unused channel '$chan' must read n/a; got: $out"
+done
+
+# 21. Sessions with no channel stamp keep their own row. With no version stamp
+#     either, they are the #122 condition: UNKNOWN, and it alarms.
+mkloaded_pc "$TMP/pc-nostamp.json" '{
+  "cache": {"sessions": 4, "fired": 4, "conditional": 0, "versions": {"0.12.0": 4}, "no_version": 0},
+  "no-stamp": {"sessions": 3, "fired": 0, "conditional": 0, "versions": {}, "no_version": 3}}'
+out="$(bash "$SCRIPT" --dry-run --fixture-root "$R3" --stable-version 0.12.0 \
+        --loaded-json "$TMP/pc-nostamp.json" 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] || fail "unstamped sessions with no version must alarm, got $rc: $out"
+console_table "$out" | grep -E 'loaded \(no channel stamp\) +<undetermined> +UNKNOWN' >/dev/null \
+  || fail "expected an UNKNOWN row for sessions with no channel stamp; got: $out"
+
+# 22. Mutation: the per-channel rows are load-bearing. With them removed (the
+#     script falls back to one aggregated row), section 19's fixture must
+#     produce no desktop-app row. The mutant is built by a checked helper: a
+#     sed that matched nothing would run the real script and pass vacuously.
+MUT="$TMP/skew-mutant.sh"
+sed 's/^PER_CHANNEL_ROWS = True$/PER_CHANNEL_ROWS = False/' "$SCRIPT" > "$MUT"
+cmp -s "$SCRIPT" "$MUT" && fail "mutation helper changed nothing; the target line moved"
+out="$(bash "$MUT" --dry-run --fixture-root "$R3" --stable-version 0.12.0 \
+        --loaded-json "$TMP/pc-desktop-stale.json" 2>&1)"
+console_table "$out" | grep -q 'loaded (desktop-app)' \
+  && fail "mutant still printed a per-channel row; section 19 is not load-bearing: $out"
+
 echo "PASS: all plugin-version-skew-check tests"

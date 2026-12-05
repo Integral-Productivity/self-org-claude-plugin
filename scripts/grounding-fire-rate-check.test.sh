@@ -262,5 +262,77 @@ out="$(live 2>&1)"; rc=$?
 echo "$out" | grep -q '12 of 13 eligible' || fail "live wiring: expected 12 of 13 eligible; got: $out"
 echo "$out" | grep -q '30 of 43 session(s) got the conditional form' \
   || fail "live wiring: expected the conditional count from the real readout; got: $out"
+echo "$out" | grep -E 'no channel stamp +12/13' >/dev/null \
+  || fail "live wiring: expected the per-channel split from the real readout; got: $out"
+
+# 14. Per channel (#577). A healthy total must not hide one collapsed copy.
+#     91 of 100 is above the floor, but the desktop-app copy fired in 11 of 20.
+pcfix() {  # pcfix PATH PER_CHANNEL_JSON -- totals derived from the channels
+  python3 - "$1" "$2" <<'PYF'
+import json, sys
+pc = json.loads(sys.argv[2])
+seen = {}
+for c in pc.values():
+    for v, n in c.get("versions", {}).items():
+        seen[v] = seen.get(v, 0) + n
+d = {"sessions": sum(c["sessions"] for c in pc.values()),
+     "directive_fired": {"count": sum(c["fired"] for c in pc.values())},
+     "directive_conditional": {"count": sum(c["conditional"] for c in pc.values())},
+     "plugin_versions_seen": seen,
+     "sessions_without_plugin_version": sum(c.get("no_version", 0) for c in pc.values()),
+     "per_channel": pc}
+json.dump(d, open(sys.argv[1], "w"))
+PYF
+}
+pcfix "$TMP/pc-desktop-drop.json" '{
+  "cache": {"sessions": 80, "fired": 80, "conditional": 0, "versions": {"1.16.0": 80}, "no_version": 0},
+  "desktop-app": {"sessions": 20, "fired": 11, "conditional": 0, "versions": {"1.15.0": 20}, "no_version": 0}}'
+out="$(run --readout-json "$TMP/pc-desktop-drop.json" 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] || fail "a collapsed desktop-app channel must alarm inside a healthy total, got $rc: $out"
+echo "$out" | grep -E 'desktop-app +11/20 +55% +BELOW' >/dev/null \
+  || fail "expected the desktop-app channel row marked BELOW; got: $out"
+echo "$out" | grep -E 'cache +80/80 +100% +ok' >/dev/null \
+  || fail "expected the cache channel row marked ok; got: $out"
+echo "$out" | grep -q '::error title=Grounding fire rate below floor::.*desktop-app' \
+  || fail "the alarm title must name the channel below the floor; got: $out"
+
+# 15. A channel with too few eligible sessions is a stated non-verdict for that
+#     channel, not a pass and not an alarm. The total still decides.
+pcfix "$TMP/pc-thin.json" '{
+  "cache": {"sessions": 40, "fired": 40, "conditional": 0, "versions": {"1.16.0": 40}, "no_version": 0},
+  "desktop-app": {"sessions": 3, "fired": 0, "conditional": 0, "versions": {"1.15.0": 3}, "no_version": 0}}'
+out="$(run --readout-json "$TMP/pc-thin.json" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || fail "an under-powered channel alone must not alarm, got $rc: $out"
+echo "$out" | grep -E 'desktop-app +0/3 +0% +no verdict' >/dev/null \
+  || fail "expected the thin channel to read 'no verdict'; got: $out"
+
+# 16. A known channel with no sessions reads n/a; it still gets a row.
+echo "$out" | grep -E 'checkout +0/0 +n/a +n/a' >/dev/null \
+  || fail "an unused channel must read n/a; got: $out"
+
+# 17. Conditional sessions leave the channel's denominator too, as in the total.
+pcfix "$TMP/pc-cond.json" '{
+  "cache": {"sessions": 40, "fired": 40, "conditional": 0, "versions": {"1.16.0": 40}, "no_version": 0},
+  "desktop-app": {"sessions": 30, "fired": 10, "conditional": 20, "versions": {"1.15.0": 30}, "no_version": 0}}'
+out="$(run --readout-json "$TMP/pc-cond.json" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || fail "10 of 10 eligible desktop-app sessions is clear, got $rc: $out"
+echo "$out" | grep -E 'desktop-app +10/10 +100% +ok' >/dev/null \
+  || fail "expected the channel judged on eligible sessions; got: $out"
+
+# 18. A readout older than per_channel still works on the total alone, and says
+#     the split is missing rather than printing an empty table.
+out="$(run --readout-json "$TMP/healthy.json" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || fail "a readout without per_channel should still judge the total, got $rc: $out"
+echo "$out" | grep -q 'per channel: not in this readout' \
+  || fail "expected a note that the readout has no per-channel split; got: $out"
+
+# 19. Mutation: the per-channel alarm is load-bearing. With the channel verdict
+#     ignored, section 14's fixture must exit 0. The helper checks the sed
+#     changed the file, so a moved target fails loudly instead of passing.
+MUT="$TMP/fire-mutant.sh"
+sed 's/^CHANNEL_ALARM=true$/CHANNEL_ALARM=false/' "$SCRIPT" > "$MUT"
+cmp -s "$SCRIPT" "$MUT" && fail "mutation helper changed nothing; the target line moved"
+out="$(bash "$MUT" --dry-run --readout-json "$TMP/pc-desktop-drop.json" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || fail "mutant still alarmed; section 14 is not load-bearing: $out"
 
 echo "PASS: all grounding-fire-rate-check tests"
