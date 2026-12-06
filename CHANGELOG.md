@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.19.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.18.1...v1.19.0) (2026-12-06)
+
+
+### Features
+
+* **alarms:** judge the skew and fire-rate alarms per plugin channel ([#577](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/577)) ([#582](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/582)) ([be54c19](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/be54c198707e3a15456b0bd07ea7c3a0be3b9b45))
+
+
+### Bug Fixes
+
+* **evals:** record the probed list-actions behaviour and pin it ([#597](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/597)) ([c4a9d0e](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/c4a9d0ea0f2980bc3611c4b5dceedaf3682d0144))
+
 ## [1.18.1](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.18.0...v1.18.1) (2026-12-05)
 
 
