@@ -387,9 +387,11 @@ assert 'role_projects_url' not in a, a" \
   || fail "stub action legacy fields do not match the live shape"
 pass
 
-# 4h. Omitting status returns EVERY status in one call (verified live 2026-10-08,
-#     #357), and a single-valued status narrows to that status. The scan's target
-#     is a someday project, so a current-only scan misses it.
+# 4h. Omitting status returns every status in the fixture pool (these pools fit on
+#     one stub page; 4h3 covers paging), and a single-valued status narrows to that
+#     status. The live basis, and what is extrapolated from it, is recorded in the
+#     stub's module docstring under "UNFILTERED WORK LISTS". The scan's target is
+#     a someday project, so a current-only scan misses it.
 call glassfrog_list_role_projects "{\"role_id\":\"$SCAN_PRODUCT\"}" | python3 -c "
 import json,sys
 got=sorted(i['status'] for i in json.load(sys.stdin)['items'])
@@ -405,6 +407,254 @@ import json,sys
 got=sorted(i['status'] for i in json.load(sys.stdin)['items'])
 assert got==['archived','current'], got" \
   || fail "omitting status on actions did not return every status"
+pass
+
+# 4h2. An unfiltered list_role_actions returns completed actions alongside current
+#      ones. Live basis: the 2026-12-02 probe recorded in the stub's docstring
+#      (#549). The close flow counts a completed action as DoD evidence, so a stub
+#      that dropped them would let that flow pass an eval it fails live. The call
+#      uses the probe's per_page: 500, because the scenario puts more than one
+#      default page of actions before them (#569, case 4q).
+CLOSE_FX="$REPO/evals/fixtures/glassfrog/close-project.json"
+printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"glassfrog_list_role_actions","arguments":{"role_id":"%s","per_page":500}}}\n' \
+  "$(key role:ops "$CLOSE_FX")" | STUB_FIXTURE="$CLOSE_FX" stub_call | python3 -c "
+import json,sys
+got={i['status'] for i in json.loads(json.load(sys.stdin)['result']['content'][0]['text'])['items']}
+assert {'completed','current'} <= got, got" \
+  || fail "an unfiltered list_role_actions did not return completed and current actions"
+pass
+
+# 4h3. Every status comes back across PAGES, not in one call. With per_page 1 the
+#      first page holds one status and says there is more; following next_cursor
+#      to the end yields every status. A reader who takes page one as the whole
+#      answer misses records, which is why no record may say "in one call".
+python3 - "$STUB" "$SCAN" "$SCAN_PRODUCT" <<'PY' || fail "unfiltered work-list results are not paged as recorded"
+import json, os, subprocess, sys
+stub, fixture, role = sys.argv[1:]
+env = dict(os.environ, GLASSFROG_STUB_FIXTURE=fixture)
+def call(args):
+    req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+           "params": {"name": "glassfrog_list_role_projects", "arguments": args}}
+    out = subprocess.run([sys.executable, stub], input=json.dumps(req) + "\n",
+                         capture_output=True, text=True, env=env, check=True).stdout
+    return json.loads(json.loads(out)["result"]["content"][0]["text"])
+first = call({"role_id": role, "per_page": 1})
+assert first["pagination"]["has_next_page"] is True, first["pagination"]
+assert len({i["status"] for i in first["items"]}) == 1, first["items"]
+seen, page = [], first
+while True:
+    seen += [i["status"] for i in page["items"]]
+    if not page["pagination"]["has_next_page"]:
+        break
+    page = call({"role_id": role, "per_page": 1, "cursor": page["pagination"]["next_cursor"]})
+assert sorted(seen) == ["completed", "current", "someday"], seen
+PY
+pass
+
+# 4h4. The records of live work-list behaviour carry their provenance (#549). The
+#      two records are the stub's docstring and the ID-resolution reference.
+#      The docstring names both probe dates, and the reference names 2026-12-02.
+#      In each record the 2026-12-02 (#549) sentence names `per_page: 500`,
+#      `has_next_page: false` and a non-zero count of completed actions. Neither
+#      record says the 2026-10-08 probe's role held no completed action, and each
+#      says whether it held one was not checked; the reference does not say none
+#      was on hand. Each still names `completed` from list_my_projects as not
+#      observed and a multi-page result as inferred. No work-list tool
+#      description says "every status", and each has a paging note. "In one call"
+#      appears in neither record nor in the close flow's Step 1 evidence read.
+#      How the close flow pages that read is #569's, not this check's. These are
+#      text checks on purpose: the defect was a false record, not a wrong
+#      behaviour.
+cat > "$TMP/provenance.py" <<'PY'
+import ast, re, sys
+stub_path, resolution_path, close_path = sys.argv[1:]
+tree = ast.parse(open(stub_path).read())
+doc = ast.get_docstring(tree) or ""
+flat = " ".join(doc.split())
+problems = []
+for needle in ("2026-10-08", "2026-12-02"):
+    if needle not in flat:
+        problems.append(f"stub docstring does not name {needle!r}")
+tools = None
+for node in tree.body:
+    if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "READ_TOOLS":
+        tools = ast.literal_eval(node.value)
+if tools is None:
+    sys.exit("no READ_TOOLS in the stub")
+for name in ("glassfrog_list_role_projects", "glassfrog_list_role_actions",
+             "glassfrog_list_my_projects"):
+    desc = tools[name]
+    if "every status" in desc:
+        problems.append(f"{name} description claims 'every status'")
+    if "next_cursor" not in desc:
+        problems.append(f"{name} description has no paging note")
+resolution = " ".join(open(resolution_path).read().split())
+if "no completed action was on hand" in resolution:
+    problems.append("ID-resolution reference still says no completed action was on hand")
+# The 2026-10-08 probe saw no completed action come back. Its arguments were not
+# recorded and results are paged, so neither record may say the role held none,
+# and both must say that was not checked.
+for label, text in (("stub docstring", flat), ("ID-resolution reference", resolution)):
+    if re.search(r"no `?completed`? action (was|existed) on (that|the) role", text):
+        problems.append(f"{label} claims the probed role held no completed action")
+    if "whether the role held one was not checked" not in text:
+        problems.append(f"{label} does not say whether the role held a completed action went unchecked")
+# What was never observed stays named as such.
+if not re.search(r"Extrapolated, not observed: `completed` from `list_my_projects`", flat):
+    problems.append("stub docstring no longer marks `completed` from list_my_projects as extrapolated")
+if "`completed` from `glassfrog_list_my_projects` has not been observed" not in resolution:
+    problems.append("ID-resolution reference no longer says `completed` from list_my_projects was not observed")
+if "2026-12-02" not in resolution:
+    problems.append("ID-resolution reference does not record the 2026-12-02 probe")
+# The 2026-12-02 probe was run to see whether completed actions come back. Its
+# sentence in each record must still name a non-zero count of them, so a record
+# that says the result was "all current" cannot pass.
+for label, text in (("stub docstring", flat), ("ID-resolution reference", resolution)):
+    if not re.search(r"2026-12-02 \(#549\)[^.]*\b[1-9]\d* `?completed`?", text):
+        problems.append(f"{label}'s 2026-12-02 record does not name the completed actions it saw")
+    # The same sentence names the page size the probe passed and that its result
+    # fit on one page: what makes the probe a single-page observation.
+    if not re.search(r"2026-12-02 \(#549\)[^.]*\bper_page: 500\b", text):
+        problems.append(f"{label}'s 2026-12-02 record does not name per_page: 500")
+    if not re.search(r"2026-12-02 \(#549\)[^.]*\bhas_next_page: false\b", text):
+        problems.append(f"{label}'s 2026-12-02 record does not name has_next_page: false")
+# No probe saw a second page (the 2026-12-02 result had has_next_page false), so
+# what a multi-page result holds is inference. Both records must say so.
+if not re.search(r"Extrapolated, not observed: .*a result spanning more than one page", flat):
+    problems.append("stub docstring no longer marks a multi-page result as extrapolated")
+if not re.search(r"No probe saw a result span more than one page, so [^.]* is inferred, not observed",
+                 resolution):
+    problems.append("ID-resolution reference does not mark multi-page behaviour as inferred")
+close = " ".join(open(close_path).read().split())
+step = close.split("## Step 1", 1)[-1].split("## Step 2", 1)[0]
+# Only the evidence read, the one item in Step 1 that reads a work list.
+evidence = step.split("**Read the evidence once.**", 1)[-1] if "**Read the evidence once.**" in step else ""
+# "In one call" is false under paging, wherever it is written.
+for label, text in (("stub docstring", flat), ("ID-resolution reference", resolution),
+                    ("close flow's evidence read", evidence)):
+    if re.search(r"in one call", text, re.I):
+        problems.append(f"{label} claims 'in one call'")
+for p in problems:
+    print(p)
+sys.exit(1 if problems else 0)
+PY
+RESOLUTION="$REPO/skills/shared/glassfrog-id-and-url-resolution.md"
+CLOSE_FLOW="$REPO/skills/shared/project-close-flow.md"
+python3 "$TMP/provenance.py" "$STUB" "$RESOLUTION" "$CLOSE_FLOW" \
+  || fail "a record of live work-list behaviour overstates what was probed"
+pass
+
+# 4h5. Mutation: put the old "every status in one call" sentence back into a copy
+#      of the stub and the provenance check must go red. The builder fails loudly
+#      when its target text is missing, so a drifted target cannot leave the case
+#      passing on a mutant that was never written.
+python3 - "$STUB" "$TMP/stub-mutant.py" <<'PY' || fail "could not build the provenance mutant: its target text is gone"
+import sys
+src, dst = sys.argv[1:]
+text = open(src).read()
+target = "LEGACY IDS ARE OPT-IN, AS LIVE"
+if target not in text:
+    sys.exit(f"mutant target {target!r} not found in {src}")
+mutant = text.replace(target, target + "\nOmitting `status` returns every status in one call.", 1)
+assert mutant != text
+open(dst, "w").write(mutant)
+PY
+[ -s "$TMP/stub-mutant.py" ] || fail "the provenance mutant was not written"
+python3 "$TMP/provenance.py" "$TMP/stub-mutant.py" "$RESOLUTION" "$CLOSE_FLOW" >/dev/null \
+  && fail "the provenance check passed a stub that claims 'in one call'"
+pass
+
+# 4h6. Mutation: one mutant per remaining branch of the provenance check, each
+#      written into a copy of the file it targets. Each builder fails loudly when
+#      its target text is missing.
+cat > "$TMP/mutate.py" <<'PY'
+import sys
+src, dst, target, replacement = sys.argv[1:]
+text = open(src).read()
+if target not in text:
+    sys.exit(f"mutant target {target!r} not found in {src}")
+mutant = text.replace(target, replacement, 1)
+assert mutant != text
+open(dst, "w").write(mutant)
+PY
+provenance_mutant() {  # <label> <slot: stub|resolution|close> <src> <target> <replacement>
+  local label="$1" slot="$2" src="$3" dst="$TMP/mutant-$1"
+  rm -f "$dst"
+  python3 "$TMP/mutate.py" "$src" "$dst" "$4" "$5" \
+    || fail "could not build the $label mutant: its target text is gone"
+  [ -s "$dst" ] || fail "the $label mutant was not written"
+  local s="$STUB" r="$RESOLUTION" c="$CLOSE_FLOW"
+  case "$slot" in
+    stub) s="$dst" ;;
+    resolution) r="$dst" ;;
+    close) c="$dst" ;;
+  esac
+  python3 "$TMP/provenance.py" "$s" "$r" "$c" >/dev/null \
+    && fail "the provenance check passed the $label mutant"
+  return 0
+}
+provenance_mutant my-projects-no-paging stub "$STUB" \
+  'Omit status for all statuses; "
+                                  "results are paged, follow next_cursor. ' \
+  'Omit status for all statuses. '
+provenance_mutant resolution-no-probe resolution "$RESOLUTION" \
+  'On 2026-12-02 (#549)' 'Later'
+provenance_mutant resolution-no-completed-on-hand resolution "$RESOLUTION" \
+  'Two live probes show it.' 'Two live probes show it; no completed action was on hand.'
+# The overstated mutants keep the "not checked" wording and the unchecked ones
+# carry no overstated claim, so each is killed by its own branch alone.
+provenance_mutant stub-overstated stub "$STUB" \
+  'whether the role held one was not checked' \
+  'whether the role held one was not checked; no completed action was on that role'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-overstated resolution "$RESOLUTION" \
+  'whether the role held one was not checked' \
+  'whether the role held one was not checked; no `completed` action was on that role'
+provenance_mutant stub-unchecked stub "$STUB" \
+  '; whether the role held one was not checked' ''
+provenance_mutant resolution-unchecked resolution "$RESOLUTION" \
+  '; whether the role held one was not checked' ''
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant stub-no-extrapolation stub "$STUB" \
+  '`completed` from `list_my_projects`; ' ''
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-no-extrapolation resolution "$RESOLUTION" \
+  '`completed` from `glassfrog_list_my_projects` has not been observed. ' ''
+# "In one call" outside the stub: the 4h5 sentence, written into each Markdown
+# record. Both mutants keep every other needle, so only that branch kills them.
+provenance_mutant resolution-in-one-call resolution "$RESOLUTION" \
+  'Two live probes show it.' \
+  'Two live probes show it: omitting it returns every status in one call (verified 2026-10-08).'
+# The 2026-12-02 result with its completed actions taken out: the one fact
+# the probe was run to establish, dropped from each record that holds it.
+provenance_mutant stub-12-02-no-completed stub "$STUB" \
+  '5 completed and 2 current' 'all current'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-12-02-no-completed resolution "$RESOLUTION" \
+  '5 `completed` and 2 `current`' 'all `current`'
+# The 2026-12-02 arguments and page flag taken out of each record. The stub
+# still says `per_page` elsewhere, so only the anchored pin kills these.
+provenance_mutant stub-12-02-no-per-page stub "$STUB" \
+  'list_role_actions(role_id, per_page: 500)' 'list_role_actions(role_id)'
+provenance_mutant resolution-12-02-no-per-page resolution "$RESOLUTION" \
+  'glassfrog_list_role_actions(role_id, per_page: 500)' 'glassfrog_list_role_actions(role_id)'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant stub-12-02-no-last-page stub "$STUB" \
+  'on one page
+  (`has_next_page: false`)' 'on one page'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant resolution-12-02-no-last-page resolution "$RESOLUTION" \
+  'on one page (`has_next_page: false`)' 'on one page'
+# shellcheck disable=SC2016  # the mutant target is literal Markdown, never expanded
+provenance_mutant close-in-one-call close "$CLOSE_FLOW" \
+  'Call `glassfrog_list_role_actions(role_id)`' \
+  'Call `glassfrog_list_role_actions(role_id)`, which returns every status in one call,'
+# The multi-page claim stated as fact again, in each record that marks it inferred.
+provenance_mutant stub-multi-page-observed stub "$STUB" \
+  ', or a result spanning more than one page' ''
+provenance_mutant resolution-multi-page-observed resolution "$RESOLUTION" \
+  'No probe saw a result span more than one page, so how an unfiltered result falls across pages is inferred, not observed.' \
+  'Results are paged: every status comes back across the pages, not necessarily in the first one.'
 pass
 
 # 4i. A status outside the live enum is rejected, as the live schema rejects
