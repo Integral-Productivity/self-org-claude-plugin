@@ -31,6 +31,8 @@
 #   loaded            the version stamp in recent session transcripts. GROUND
 #                     TRUTH — the only channel that reports what a session
 #                     really ran, rather than what some file says it should.
+#                     Split into one row per channel the hook stamps (#577),
+#                     so a stale desktop-app copy alarms on its own row.
 #   desktop app copy  …/local-agent-mode-sessions/*/rpm/plugin_*/ — the channel
 #                     that was stale in #122.
 #   plugin cache      ~/.claude/plugins/cache/…/self-org/<version>/
@@ -233,6 +235,25 @@ FINGERPRINT = (
 
 NO_VERSION = "<unreadable>"
 
+# Per-channel loaded rows (#577). A switch so the test suite can build a mutant
+# that proves the per-channel rows are load-bearing; never False in production.
+PER_CHANNEL_ROWS = True
+
+# The hook's channel classes that always get a row, used or not, so an unused
+# channel reads `n/a` instead of vanishing. `unknown` and `no-stamp` get a row
+# only when a session carries them.
+KNOWN_CHANNELS = ("cache", "desktop-app", "checkout", "other")
+NO_CHANNEL_BUCKET = "no-stamp"
+
+
+def channel_order(c):
+    order = KNOWN_CHANNELS + ("unknown", NO_CHANNEL_BUCKET)
+    return (order.index(c) if c in order else len(order), c)
+
+
+def channel_label(c):
+    return "no channel stamp" if c == NO_CHANNEL_BUCKET else c
+
 
 def read_version_txt(d):
     try:
@@ -300,7 +321,36 @@ if LOADED_JSON:
     seen = d.get("plugin_versions_seen") or {}
     unstamped = int(d.get("sessions_without_plugin_version") or 0)
     sessions = int(d.get("sessions") or 0)
-    if seen:
+    per_channel = d.get("per_channel")
+    if PER_CHANNEL_ROWS and sessions and isinstance(per_channel, dict) and per_channel:
+        # One row per channel the hook stamped (#577). The stamp says which
+        # COPY a session ran, so a stale desktop-app copy alarms on its own
+        # row even when the cache sessions are current. The file-system
+        # probes below stay as corroboration.
+        for chan in sorted(set(per_channel) | set(KNOWN_CHANNELS),
+                           key=channel_order):
+            c = per_channel.get(chan) or {}
+            label = "loaded (%s)" % channel_label(chan)
+            n = int(c.get("sessions") or 0)
+            vers = c.get("versions") or {}
+            nov = int(c.get("no_version") or 0)
+            if not n:
+                # No session in the window ran this copy: a fact, not a fault.
+                channels.append((label, None,
+                                 "no sessions in the last %s day(s)" % DAYS,
+                                 True))
+                continue
+            comparable = [v for v in vers if key(v)]
+            worst = (min(comparable, key=key) if comparable
+                     else (sorted(vers)[0] if vers else None))
+            note = ", ".join("%s (%d)" % (v, k)
+                             for v, k in sorted(vers.items(), reverse=True))
+            if nov:
+                note = (note + ", " if note else "") + "no version stamp (%d)" % nov
+            if nov and not vers:
+                note = "%d session(s), NONE carrying a version stamp" % nov
+            channels.append((label, worst, note, False))
+    elif seen:
         # The OLDEST version any session ran is the one that matters: a single
         # session on a stale copy is the #122 failure, even if others are fine.
         comparable = [v for v in seen if key(v)]

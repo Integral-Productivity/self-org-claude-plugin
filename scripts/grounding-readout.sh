@@ -660,6 +660,12 @@ LIMITS = [
 ]
 
 
+# Key of the per-channel bucket for sessions whose stamp names no channel:
+# copies older than the channel stamp (#152). Not one of the hook's own classes,
+# so it cannot collide with a real channel such as `unknown`.
+NO_CHANNEL_BUCKET = "no-stamp"
+
+
 def tally(paths):
     """Scan a set of transcripts and return the counts for one cohort.
 
@@ -671,6 +677,7 @@ def tally(paths):
     t = dict(total=len(paths), fired=0, announce=0, remit=0, chapter=0,
              f_announce=0, f_remit=0, f_chapter=0,
              versions={}, no_version=0, channels={}, no_channel=0,
+             per_channel={},
              conditional=0, unbound_line=0,
              outcomes={d: dict(sessions=0, grounded=0, unbound=0, silent=0)
                        for d in DELIVERY_PATHS})
@@ -713,6 +720,20 @@ def tally(paths):
             t["no_channel"] += 1
         else:
             t["channels"][channel] = t["channels"].get(channel, 0) + 1
+        # The same session again, split by the copy that ran it (#577). Both
+        # alarms judge each channel on its own, so a drop in one copy cannot
+        # hide inside a healthy total. A session with no channel stamp keeps
+        # its own bucket: folding it into a channel would guess which copy ran.
+        pc = t["per_channel"].setdefault(
+            channel or NO_CHANNEL_BUCKET,
+            dict(sessions=0, fired=0, conditional=0, versions={}, no_version=0))
+        pc["sessions"] += 1
+        pc["fired"] += fired
+        pc["conditional"] += conditional
+        if version is None:
+            pc["no_version"] += 1
+        else:
+            pc["versions"][version] = pc["versions"].get(version, 0) + 1
     return t
 
 
@@ -795,6 +816,9 @@ if want_json:
         "sessions_without_plugin_version": main["no_version"],
         "plugin_channels_seen": main["channels"],
         "sessions_without_plugin_channel": main["no_channel"],
+        # The headline counts split by channel, for the per-channel alarms
+        # (#577). Keys are the hook's channel classes plus `no-stamp`.
+        "per_channel": main["per_channel"],
         "resolve_announce": {
             "count": n_announce,
             "rate_of_sessions": rate(n_announce, total),
@@ -834,6 +858,7 @@ if want_json:
             "sessions_without_plugin_version": selfies["no_version"],
             "plugin_channels_seen": selfies["channels"],
             "sessions_without_plugin_channel": selfies["no_channel"],
+            "per_channel": selfies["per_channel"],
         },
     }, indent=2))
     sys.exit(0)

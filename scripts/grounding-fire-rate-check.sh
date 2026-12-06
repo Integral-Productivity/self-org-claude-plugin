@@ -52,10 +52,19 @@
 # here would blind the check exactly where the treatment is most observable —
 # which is what #149 was filed for.
 #
+# PER CHANNEL (#577)
+# ------------------
+# The readout's `per_channel` key splits sessions by the copy that ran them.
+# Each channel is judged by the same floor as the total, so a collapse in the
+# desktop-app copy cannot hide inside a healthy cache total. A channel below
+# --min-sessions eligible reads `no verdict`; a known channel with no sessions
+# reads `n/a`. Neither alarms.
+#
 # EXIT CODES
 # ----------
 #   0  clear, or too few sessions in the window to judge
-#   1  ALARM — the fire rate is below the floor (notifications sent)
+#   1  ALARM — the fire rate, in total or in one channel, is below the floor
+#      (notifications sent)
 #   2  usage error, an operational failure, or NOTHING TO MEASURE
 #
 # Exit 2 on an empty window is not pedantry. A zero-session corpus reporting
@@ -241,8 +250,8 @@ fi
 # eval reports its own exit status, so a parser failure would sail through and
 # leave the counters unset. A check that cannot read its input must fail, not
 # proceed with whatever happens to be in scope.
-if ! verdict_vars="$(printf '%s' "$readout_json" | python3 -c '
-import json, sys
+if ! verdict_vars="$(printf '%s' "$readout_json" | MIN_RATE="$MIN_RATE" MIN_SESSIONS="$MIN_SESSIONS" python3 -c '
+import json, os, shlex, sys
 
 try:
     d = json.load(sys.stdin)
@@ -278,6 +287,44 @@ print("RATE=%.4f" % rate)
 print("RATE_PCT=%s" % ("n/a" if not eligible else "%.0f%%" % (rate * 100)))
 print("COND_PCT=%s" % ("n/a" if not sessions else "%.0f%%" % (conditional / sessions * 100)))
 print("VERSIONS=%s" % json.dumps(versions))
+
+# Per channel (#577). The same rule as the total, applied to each copy on its
+# own, so a collapse in one copy cannot hide inside a healthy total. A channel
+# below --min-sessions eligible is a stated non-verdict; a known channel with
+# no sessions is n/a. Neither alarms. A readout older than the key has no split
+# and says so.
+KNOWN = ("cache", "desktop-app", "checkout", "other")
+ORDER = KNOWN + ("unknown", "no-stamp")
+floor = float(os.environ["MIN_RATE"])
+min_n = int(os.environ["MIN_SESSIONS"])
+pc = d.get("per_channel")
+rows, low = [], []
+if isinstance(pc, dict):
+    for chan in sorted(set(pc) | set(KNOWN),
+                       key=lambda c: (ORDER.index(c) if c in ORDER else len(ORDER), c)):
+        c = pc.get(chan) or {}
+        n = int(c.get("sessions") or 0)
+        f = int(c.get("fired") or 0)
+        e = max(n - int(c.get("conditional") or 0), 0)
+        label = "no channel stamp" if chan == "no-stamp" else chan
+        if not e:
+            r, status = "n/a", "n/a"
+        else:
+            r = "%.0f%%" % (f / e * 100)
+            if e < min_n:
+                status = "no verdict"
+            elif f / e < floor:
+                status = "BELOW"
+                low.append("%s %d/%d" % (label, f, e))
+            else:
+                status = "ok"
+        rows.append("    %-18s %-9s %-5s %s" % (label, "%d/%d" % (f, e), r, status))
+    table = "  per channel (fired/eligible, floor applies at n>=%d):\n%s" % (
+        min_n, "\n".join(rows))
+else:
+    table = "  per channel: not in this readout (it predates the per_channel key)"
+print("CHANNEL_TABLE=%s" % shlex.quote(table))
+print("LOW_CHANNELS=%s" % shlex.quote(", ".join(low)))
 ' )"; then
   die "could not read the readout output as JSON; refusing to report a rate from input it could not parse"
 fi
@@ -336,6 +383,7 @@ if [ "$ELIGIBLE" -eq 0 ]; then
   echo "$cond_line"
   echo "::warning title=grounding-fire-rate-check::all $SESSIONS session(s) in the window got the conditional form, so no fire rate can be judged. Expected only where no GlassFrog connector is authenticated; if one is, the hook's connector gate is not seeing it (ADR-0008 A5-A7)."
   echo "  plugin versions seen: $VERSIONS"
+  printf '%s\n' "$CHANNEL_TABLE"
   exit 0
 fi
 
@@ -344,6 +392,7 @@ if [ "$ELIGIBLE" -lt "$MIN_SESSIONS" ]; then
   echo "  n=$ELIGIBLE eligible is below the --min-sessions floor of $MIN_SESSIONS; the rate is not decidable yet."
   echo "$cond_line"
   echo "  plugin versions seen: $VERSIONS"
+  printf '%s\n' "$CHANNEL_TABLE"
   exit 0
 fi
 
@@ -355,10 +404,21 @@ fi
 # so the boundary is not re-derived (and re-decided) in two places.
 below_floor="$(python3 -c "print('yes' if float('$RATE') < float('$MIN_RATE') else 'no')")"
 
-if [ "$below_floor" = "no" ]; then
+# A channel below the floor alarms even when the total is clear (#577): the
+# desktop-app copy can collapse while the cache copy carries the total.
+# CHANNEL_ALARM exists so the test suite can build a mutant that proves this
+# path is load-bearing; it is never false in production.
+CHANNEL_ALARM=true
+channel_below=no
+if [ "$CHANNEL_ALARM" = true ] && [ -n "$LOW_CHANNELS" ]; then
+  channel_below=yes
+fi
+
+if [ "$below_floor" = "no" ] && [ "$channel_below" = "no" ]; then
   echo "Clear — directive fired in $summary (floor: $MIN_RATE)."
   echo "$cond_line"
   echo "  plugin versions seen: $VERSIONS"
+  printf '%s\n' "$CHANNEL_TABLE"
   close_tracking_issue "Cleared — the role-grounding directive fired in **$summary**, back at or above the floor of \`$MIN_RATE\`. Plugin versions seen: $VERSIONS. Closed automatically by \`scripts/grounding-fire-rate-check.sh\`."
   exit 0
 fi
@@ -367,12 +427,23 @@ fi
 # 8. ALARM
 # ---------------------------------------------------------------------------
 
-issue_title="Role-grounding directive fired in only $RATE_PCT of eligible sessions ($FIRED/$ELIGIBLE)"
+if [ "$below_floor" = "yes" ]; then
+  lead="**The role-grounding directive is not reaching sessions.** It fired in
+**$FIRED of $ELIGIBLE** eligible session(s) — **$RATE_PCT** — against a floor of \`$MIN_RATE\`."
+else
+  lead="**The role-grounding directive is not reaching sessions in one plugin channel.**
+The total is at or above the floor (**$FIRED of $ELIGIBLE**, **$RATE_PCT**), but
+**$LOW_CHANNELS** is below \`$MIN_RATE\`."
+fi
+if [ "$below_floor" = "yes" ]; then
+  issue_title="Role-grounding directive fired in only $RATE_PCT of eligible sessions ($FIRED/$ELIGIBLE)"
+else
+  issue_title="Role-grounding directive below the floor in a plugin channel: $LOW_CHANNELS"
+fi
 
 report="$(cat <<EOF
 $MARKER
-**The role-grounding directive is not reaching sessions.** It fired in
-**$FIRED of $ELIGIBLE** eligible session(s) — **$RATE_PCT** — against a floor of \`$MIN_RATE\`.
+$lead
 
 |  |  |
 | --- | --- |
@@ -383,6 +454,15 @@ $MARKER
 | Directive fired in | $FIRED ($RATE_PCT of eligible) |
 | Floor | $MIN_RATE |
 | **Plugin versions seen** | $VERSIONS |
+| **Channels below the floor** | ${LOW_CHANNELS:-none} |
+
+\`\`\`
+$CHANNEL_TABLE
+\`\`\`
+
+**Read the channel table next.** Each copy is judged on its own (#577). The
+desktop-app copy can lag the install while the cache copy keeps the total
+healthy; a channel row marked \`BELOW\` names the copy to fix.
 
 **Read the versions row first.** A collapsed fire rate and a stale loaded copy
 are usually the same story: in issue #122 the app had materialized **v0.6.0**,
