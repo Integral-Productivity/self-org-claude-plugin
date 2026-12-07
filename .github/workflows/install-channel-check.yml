@@ -87,7 +87,7 @@ jobs:
 
       - name: Read ip-org-auditor App PEM from 1Password
         id: pem
-        uses: Integral-Productivity/reusable-workflows/.github/actions/read-pem-from-1p@8c04e03324d85c1f0432890946fdd04d30d64325 # v1.6.0
+        uses: Integral-Productivity/reusable-workflows/.github/actions/read-pem-from-1p@8fae99227405644de8c3d10ad701037fa4f194eb # v1.16.0
         with:
           op-service-account-token: ${{ secrets.OP_AUDITOR_PUBLIC_TOKEN }}
           item-path: op://ip-org-auditor-public/ip-org-auditor/private_key
