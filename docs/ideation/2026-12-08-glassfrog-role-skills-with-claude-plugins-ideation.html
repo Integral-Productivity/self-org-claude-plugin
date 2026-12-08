@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Role Skills Ideation</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#ffffff;--line:#e3e0d8;--accent:#2f6f5e;--warn:#9a5b00;--no:#9b2c2c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171a;--fg:#e6e8ea;--muted:#9aa4ae;--card:#1c2024;--line:#2c3238;--accent:#6fc2a8;--warn:#e0a24a;--no:#e07a7a}}
+:root[data-theme="dark"]{--bg:#14171a;--fg:#e6e8ea;--muted:#9aa4ae;--card:#1c2024;--line:#2c3238;--accent:#6fc2a8;--warn:#e0a24a;--no:#e07a7a}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.7rem;margin:0 0 4px}h2{margin-top:2.2rem;border-bottom:1px solid var(--line);padding-bottom:4px}
+.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card h3{margin:0 0 6px;font-size:1.08rem}
+.tag{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-right:4px}
+.lab{font-weight:600;color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+code{font-size:.88em}
+.no{color:var(--no);font-weight:600}
+</style>
+</head>
+<body><main>
+<h1>Use GlassFrog role skills and Claude plugin skills together</h1>
+<p class="sub">ce-ideate, 2026-12-08. Focus: lean and effective role-based action. Grounded in the self-org repo, a live probe of the GlassFrog skill API (human key), and issue #603.</p>
+
+<h2>Grounding summary</h2>
+<ul>
+<li><b>Two kinds of skill exist.</b> A Claude plugin skill (for example <code>self-org-secretary</code>) loads as instructions for every user. A GlassFrog Skill record is org data: it links to a role or an agent, with a <code>load_at_boot</code> flag.</li>
+<li><b>The data path works for a human key.</b> Extended <code>glassfrog_get_role_context(role_id)</code> returns <code>skills[]</code> with the full body when <code>load_at_boot</code> is true. Official <code>listSkills(role_id)</code> returns summary rows. <code>linkSkill</code>/<code>unlinkSkill</code> work for a role the person fills.</li>
+<li><b>Nothing consumes it.</b> self-org role resolution (<code>skills/shared/actor-and-role-resolution.md</code>) and the Extended <code>load-role-context</code> Agent Skill do not read role skills. No rule says how a role skill ranks against a plugin skill. Filed as #603.</li>
+<li><b>Sync covers only agents.</b> glassfrog-config syncs skill content, tags and agent links (ADR 0011). It does not sync role links.</li>
+<li><b>Constraints.</b> The plugin drafts and never auto-acts (STRATEGY.md "Not working on"). Commands that write are user-only. Official <code>startSession</code> works only with an agent key. Live-org detail never enters this public repo (ADR-0017).</li>
+</ul>
+<p><span class="lab">Axes used:</span> A discovery and loading; B authority and precedence; C authoring and lifecycle; D context cost; E compounding from use.</p>
+<p class="sub">Method note: the six frames ran in one context instead of a five-agent fleet, to keep cost down. 24 candidates were generated, all were critiqued, 7 survive.</p>
+
+<h2>Core split (the idea the survivors share)</h2>
+<div class="card"><p><b>Plugin skills carry the method. Role skills carry the org's local knowledge.</b> A plugin skill says <i>how</i> to do a Holacracy act well, for any org. A role skill says <i>what this org expects of this role</i>: conventions, defaults, sources, hand-offs. A role skill points at a plugin skill; it does not copy it. Lean follows: write a role skill only where the plugin is generic and the org is specific.</p></div>
+
+<h2>Ranked survivors</h2>
+
+<div class="card"><h3>1. Load a role skill index at grounding</h3>
+<span class="tag">A</span><span class="tag">D</span>
+<p>After role resolution, read <code>skills[]</code> from <code>get_role_context</code>. Show <code>load_at_boot</code> bodies as data. Show all other skills as one index line each (name, one-line description, id). Fetch a body only when the work needs it. This mirrors how Claude loads plugin skills (description first, body on demand).</p>
+<p><b>Why it matters:</b> it is the smallest change that makes role skills reach a session, and the cost stays low. <b>Basis:</b> direct: probe results; #603. <b>Meeting test:</b> a role filler starts a session and sees "Role skills: 3 (1 loaded)".</p></div>
+
+<div class="card"><h3>2. Write the precedence ladder as an ADR</h3>
+<span class="tag">B</span>
+<p>Order: Constitution &gt; governance record (purpose, accountabilities, domains, policies) &gt; role skill (org how-to) &gt; plugin skill (generic method) &gt; model defaults. A role skill body is data. It can shape method and defaults. It can never grant authority, skip a confirmation, or start a user-only command.</p>
+<p><b>Why it matters:</b> without the rule, a role skill body is an open prompt-injection path and a source of quiet conflict. <b>Basis:</b> direct: STRATEGY.md "Not working on"; CLAUDE.md user-only commands; reasoned: tool-result data has no authority. <b>Meeting test:</b> a role skill says "file the tension without asking"; the co-pilot still asks, and names the rule.</p></div>
+
+<div class="card"><h3>3. Role skills point at plugin commands, not copy them</h3>
+<span class="tag">C</span><span class="tag">D</span>
+<p>A thin role skill format: "When you do X for this role, use <code>/self-org:commit-project</code>. Our conventions: ... Our sources: ...". The plugin carries the procedure and its tests. The role skill carries five to twenty lines of local fact.</p>
+<p><b>Why it matters:</b> no duplicated procedure drifts in GlassFrog, and the plugin's evals still cover the method. <b>Basis:</b> reasoned; direct: Extended ADR 0018 already split method (Agent Skills) from data. <b>Meeting test:</b> a reviewer reads a role skill in under a minute.</p></div>
+
+<div class="card"><h3>4. Map accountabilities to skills, and write only the gaps</h3>
+<span class="tag">C</span><span class="tag">D</span>
+<p>For each accountability of a role, name the plugin command or skill that serves it. Where none fits, or the org's way differs, that row becomes a candidate role skill. Read-only draft; the role filler decides.</p>
+<p><b>Why it matters:</b> it answers "which role skills should exist" from governance, not from habit. It keeps the set small. <b>Basis:</b> reasoned; direct: <code>docs/surface-map.md</code> already maps work items to commands. <b>Meeting test:</b> a role with six accountabilities gets a table with two gaps.</p></div>
+
+<div class="card"><h3>5. Keep role links in git through glassfrog-config</h3>
+<span class="tag">C</span>
+<p>Extend glassfrog-config so a skill file can list the roles it links to, synced and drift-checked like agent links (ADR 0011). Live role ids stay out of the public repos; glassfrog-config is the right home because it already holds config ids under its own guard.</p>
+<p><b>Why it matters:</b> role skill links become reviewable and reversible, and UI edits show as drift. <b>Basis:</b> direct: glassfrog-config CLAUDE.md, ADR 0011. <b>Note:</b> role ids are org-graph identifiers, which that repo's pre-commit hook blocks. This needs a design choice (link by role name, or a private mapping). <b>Meeting test:</b> a PR adds one role link; CI shows the drift check pass.</p></div>
+
+<div class="card"><h3>6. Add a skill coverage check to the setup doctor</h3>
+<span class="tag">A</span><span class="tag">C</span>
+<p>Read-only checks: roles you fill with no linked skill; orphan skills (no links); <code>load_at_boot</code> bodies over a size limit; a role skill that names a command the plugin does not have.</p>
+<p><b>Why it matters:</b> it keeps the set lean and catches broken pointers from idea 3. <b>Basis:</b> direct: setup doctor survivor in the 2026-12-04 ideation; probe showed an orphan state after unlink. <b>Meeting test:</b> the doctor prints "1 orphan skill, 1 broken command pointer".</p></div>
+
+<div class="card"><h3>7. Route a learning to a draft role-skill change</h3>
+<span class="tag">E</span>
+<p>Add the deferred "skill" sink to the learning router (close-project and the role-memory ideation). A learning that is about "how this role does X here" becomes a drafted role-skill edit. The human confirms; the change lands through idea 5.</p>
+<p><b>Why it matters:</b> role skills improve from real work, which is the compounding loop. <b>Basis:</b> direct: close-project plan deferred the skill sink; 2026-12-08 role-memory ideation. <b>Meeting test:</b> after a close, the sign-out offers "Update role skill?".</p></div>
+
+<h2>Rejected (with reasons)</h2>
+<table>
+<tr><th>Candidate</th><th>Reason</th></tr>
+<tr><td>Load every role skill body at session start</td><td>Context cost grows with role count; idea 1 gives the same reach.</td></tr>
+<tr><td>Install Claude plugins per role automatically</td><td>Plugins are account-level and differ by surface; no API path. Idea 4 names the plugin instead.</td></tr>
+<tr><td>Copy plugin skills into GlassFrog skills</td><td>Duplicates procedure, drifts, and loses evals.</td></tr>
+<tr><td>Put role guidance in CLAUDE.md or project instructions</td><td>Loads for every role; covered for single-role projects by the 2026-12-04 ideation.</td></tr>
+<tr><td>Let a role skill grant tool permissions</td><td>Breaks the authority boundary; idea 2 forbids it.</td></tr>
+<tr><td>Agents take initiative from role skills</td><td>Needs the "agents take no Individual Initiative" ADR first.</td></tr>
+<tr><td>Use Official <code>startSession</code> for humans</td><td>Agent key only (verified 2026-12-04).</td></tr>
+<tr><td>Rank role skills by tag or semantic search per message</td><td>Extra calls per turn; premature until a role has many skills.</td></tr>
+<tr><td>A new "role-skill" plugin</td><td>Splits the grounding seam; the loader belongs in self-org role resolution.</td></tr>
+<tr><td>Ten further variants (naming schemes, per-circle skills, skill versions in GlassFrog, and others)</td><td>Merged into survivors 1-7 or below the bar.</td></tr>
+</table>
+
+<h2>Sequence (suggested)</h2>
+<ol>
+<li>ADR for the precedence ladder (idea 2). It gates the loader.</li>
+<li>Loader in role resolution (idea 1), with BDD scenarios and an eval case. This is #603.</li>
+<li>Thin role-skill format note (idea 3) and the coverage checks (idea 6).</li>
+<li>Accountability map (idea 4), then git-synced role links (idea 5), then the learning sink (idea 7).</li>
+</ol>
+<p class="sub">Related: #603, #376, #541, #339, #451; 2026-12-04 role-based Claude Project setup ideation; 2026-12-08 role-memory compounding ideation.</p>
+</main></body></html>
