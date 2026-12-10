@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideation: Role- and circle-centric memory that compounds</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#ffffff;--line:#d9dce1;--tint:#eef3fb;--tintfg:#1d4f91;--warn:#fbf1e3;--warnfg:#8a4b08}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#e6e8eb;--muted:#a3abb6;--card:#1e2126;--line:#353a42;--tint:#1d2a3d;--tintfg:#9cc1f5;--warn:#3a2c19;--warnfg:#f0c27a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .25rem}
+h2{font-size:1.4rem;margin:2.5rem 0 .75rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
+h3{font-size:1.1rem;margin:0 0 .5rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:1rem 0}
+dl{display:grid;grid-template-columns:8.5rem 1fr;gap:.35rem .75rem;margin:.5rem 0 0}
+dt{font-weight:600;color:var(--muted)}dd{margin:0}
+.chips span{display:inline-block;background:var(--tint);color:var(--tintfg);border-radius:999px;padding:.05rem .6rem;font-size:.85rem;margin:0 .3rem .3rem 0}
+.callout{background:var(--warn);color:var(--warnfg);border-radius:8px;padding:.6rem .8rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+code{font-size:.9em}
+svg text{fill:var(--fg);font:13px sans-serif}
+svg .box{fill:var(--tint);stroke:var(--tintfg)}
+svg .arrow{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#ah)}
+footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
+details{margin:.5rem 0 1rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Ideation: Role- and circle-centric memory that compounds</h1>
+<p class="sub"><time datetime="2026-12-08">2026-12-08</time> · Focus: how might we make it easier to compound our role- and circle-centric memory, knowledge and wisdom in every chat, project thread and coding session?</p>
+</header>
+<details>
+<summary>Document metadata</summary>
+<dl>
+<dt>date</dt><dd>2026-12-08</dd>
+<dt>topic</dt><dd>role-circle-memory-compounding</dd>
+<dt>mode</dt><dd>repo-grounded</dd>
+</dl>
+</details>
+
+<p class="callout">How this run differs from the standard ce-ideate run: grounding, generation and critique ran in one context, with no subagent fleet and no fresh-context verifier. That kept the cost low. The cost is less independence: the same context generated and critiqued the ideas.</p>
+
+<section id="grounding-context">
+<h2>Grounding Context</h2>
+<h3>Codebase Context</h3>
+<ul>
+<li><strong>Role notes are written but never read.</strong> <code>skills/shared/project-close-flow.md</code> Step 5 routes a learning to a tension or to one role note (<code>glassfrog_create_role_note</code>). <code>skills/shared/project-triage-gates.md</code> writes one role note per role per triage pass. A search of the tree for <code>list_role_notes</code> or <code>get_note</code> finds them only in the tool list of <code>agents/self-org-coach.md</code>. No flow reads a role note back.</li>
+<li><strong>Grounding loads identity, not knowledge.</strong> The one hook is SessionStart. It asks the session to resolve the actor and role (ADR-0008) and announce "Operating as <em>Role of Circle</em>". It does not load what the role knows: no notes, no strategy, no recent learnings.</li>
+<li><strong>The binding is lost at each boundary.</strong> ADR-0027 (Accepted) records the gaps: role only, at start only, no record, lost on resume, on compaction and in subagents, with four plugins that keep separate anchors. #71 (structured session log) is ready-for-agent. #452 (restore on resume), #453 (subagent hand-off) and #454 (drift) are deferred behind it.</li>
+<li><strong>The close flow defers three sinks.</strong> Its learning router has no checklist, metric or skill sink yet (line 183; tracked in #554).</li>
+<li><strong>STRATEGY.md</strong> says "Develop, don't replace", lists "Declining correction-dependence" as a metric, and rules out auto-acting.</li>
+<li>ARCHITECTURE.md and QUALITY.md are missing (QUALITY.md is #474).</li>
+</ul>
+<h3>Where compounding lands today</h3>
+<ul>
+<li>Thread closures in this project log a "Compounded" step. Of 35 recorded resolutions, 27 captured something and 26 skipped a step. Every capture went to a repo <code>docs/solutions</code> file or to the project's memory folder. None went to a GlassFrog role or circle.</li>
+<li>The project memory index is 14.7 KB, keyed by repo and project, not by role.</li>
+<li>Knowledge sits in six stores: Claude project memory, session ledgers (lost in cloud sessions), repo <code>docs/solutions</code> (written by ce-compound), GlassFrog role notes, GlassFrog Skills (synced by glassfrog-config), and personal or tool stores (Obsidian, Productboard, HubSpot).</li>
+<li>GlassFrog gives a role four places that already hold knowledge: role notes, role strategy (it cascades down the circles), the role's GlassFrog Skills, and governance itself (accountabilities, domains, policies).</li>
+</ul>
+<h3>Outside context</h3>
+<ul>
+<li><strong>Transactive memory</strong>: a team remembers well when each member knows who knows what. Studies measure it by directory accuracy, sharedness and validation, and find that keeping the directory current limits how far it scales (<a href="https://en.wikipedia.org/wiki/Transactive_memory">overview</a>; <a href="https://pubsonline.informs.org/doi/fpi/10.1287/orsc.1040.0069">Organization Science, 2004</a>).</li>
+<li>Recent work on agent memory finds it is kept per agent or per team, not at the level of the organization (<a href="https://arxiv.org/pdf/2606.19911">2606.19911</a>, <a href="https://arxiv.org/pdf/2611.20988">2611.20988</a>), and proposes hybrid human and AI transactive memory (<a href="https://arxiv.org/pdf/2607.03228">2607.03228</a>, <a href="https://arxiv.org/pdf/2610.28343">2610.28343</a>).</li>
+<li>Claude Code loads CLAUDE.md and the auto-memory file at session start and cuts the memory file after 200 lines. Skills load in stages: metadata first, then the body, then referenced files (<a href="https://code.claude.com/docs/en/features-overview.md">features overview</a>; <a href="https://kfchou.github.io//claude-code-memory-system/">memory system notes</a>).</li>
+</ul>
+</section>
+
+<section id="topic-axes">
+<h2>Topic Axes</h2>
+<ol>
+<li>Capture: where a learning lands when it happens.</li>
+<li>Recall: what a new chat, thread or session loads for its role or circle, at start and on demand.</li>
+<li>Addressing: keying memory by role or circle instead of repo or thread, and who owns it.</li>
+<li>Distillation and decay: promotion from note to practice to governance, and pruning.</li>
+<li>Surfaces and actors: claude.ai chat, project threads, Claude Code, scheduled runs, an AI agent, and the other people in the circle.</li>
+</ol>
+</section>
+
+<section id="ranked-ideas">
+<h2>Ranked Ideas</h2>
+<ol>
+<li><a href="#idea-1">Read the role's memory when the role resolves</a></li>
+<li><a href="#idea-2">One learning router for every surface</a></li>
+<li><a href="#idea-3">A "where it lives" map note per role and circle</a></li>
+<li><a href="#idea-4">Carry the role and its brief across subagents, resumes and compaction</a></li>
+<li><a href="#idea-5">A promotion ladder with review dates</a></li>
+<li><a href="#idea-6">A circle digest in the async Tactical briefing</a></li>
+<li><a href="#idea-7">Measure compounding by recall, not by capture</a></li>
+<li><a href="#idea-8">A Dreaming step: offline consolidation that proposes, never writes</a></li>
+</ol>
+
+<article id="idea-1">
+<h3>1. Read the role's memory when the role resolves</h3>
+<p>After the session announces "Operating as <em>Role of Circle</em>", it reads what the role already knows: the newest role notes (paged, filtered to learning notes, not triage pass records), the role strategy with its cascade, and the circle's notes. It writes a brief of five lines or fewer, "What this role knows", and cites each note it uses. A shared step in <code>actor-and-role-resolution.md</code> carries it, so every command and skill that grounds gets it.</p>
+<dl>
+<dt>Axis</dt><dd>Recall</dd>
+<dt>Basis</dt><dd>direct: role notes are written by the close flow and the triage pass, and no flow reads them. Grounding stops at identity.</dd>
+<dt>Rationale</dt><dd>The cheapest fix for write-only memory is a reader. Every later idea depends on a learning coming back into a session.</dd>
+<dt>Downsides</dt><dd>Adds context at every start, which #288 tries to cut. Notes are noisy until a learning-note prefix exists. A role with many notes needs a hard cap.</dd>
+<dt>Confidence</dt><dd>80%</dd>
+<dt>Complexity</dt><dd>Low</dd>
+</dl>
+</article>
+
+<article id="idea-2">
+<h3>2. One learning router for every surface</h3>
+<p>Move the close flow's Step 5 router into a shared file, <code>skills/shared/learning-router.md</code>. Any end-of-work step calls it: close-project, a thread closure's "Compounded" step, skill-harvest, and a hand-off from ce-compound. For each learning it picks one home: a role note (what the role learned), a tension (a gap in governance), a repo solution doc (a fact about code), or nowhere. It writes only after confirmation, and it links homes instead of copying.</p>
+<svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Learnings from four surfaces pass through one router to four homes">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
+<rect class="box" x="10" y="15" width="150" height="34" rx="6"/><text x="22" y="37">close-project</text>
+<rect class="box" x="10" y="63" width="150" height="34" rx="6"/><text x="22" y="85">thread closure</text>
+<rect class="box" x="10" y="111" width="150" height="34" rx="6"/><text x="22" y="133">skill-harvest</text>
+<rect class="box" x="10" y="159" width="150" height="34" rx="6"/><text x="22" y="181">ce-compound</text>
+<polygon class="box" points="320,60 390,105 320,150 250,105"/><text x="295" y="109">router</text>
+<path class="arrow" d="M160,32 L262,95"/><path class="arrow" d="M160,80 L255,100"/><path class="arrow" d="M160,128 L255,110"/><path class="arrow" d="M160,176 L262,115"/>
+<rect class="box" x="470" y="15" width="160" height="34" rx="6"/><text x="482" y="37">role note</text>
+<rect class="box" x="470" y="63" width="160" height="34" rx="6"/><text x="482" y="85">tension</text>
+<rect class="box" x="470" y="111" width="160" height="34" rx="6"/><text x="482" y="133">repo solution doc</text>
+<rect class="box" x="470" y="159" width="160" height="34" rx="6"/><text x="482" y="181">nowhere</text>
+<path class="arrow" d="M378,95 L468,32"/><path class="arrow" d="M385,102 L468,80"/><path class="arrow" d="M385,108 L468,128"/><path class="arrow" d="M378,115 L468,176"/>
+</svg>
+<dl>
+<dt>Axis</dt><dd>Capture</dd>
+<dt>Basis</dt><dd>direct: 27 captures logged in this project, none to a role. The close flow already routes to a role note, so the router exists for one surface.</dd>
+<dt>Rationale</dt><dd>Capture happens today, at the wrong address. One router changes the address without a new habit.</dd>
+<dt>Downsides</dt><dd>self-org does not own ce-compound, skill-harvest or thread-closure. Those need a hand-off: they name the router and the session follows it. A router that asks too often becomes noise.</dd>
+<dt>Confidence</dt><dd>70%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article id="idea-3">
+<h3>3. A "where it lives" map note per role and circle</h3>
+<p>Each role and circle keeps one role note with a fixed title prefix, for example <code>Memory map:</code>. It lists where the role's knowledge lives: its role-note learnings, its GlassFrog Skills, its shared drive, its repo docs and ADRs, its Productboard component. It links each one and copies none. Idea 1 reads this note first. It is the transactive "who knows what" directory, kept in the role's own home.</p>
+<dl>
+<dt>Axis</dt><dd>Addressing</dd>
+<dt>Basis</dt><dd>external: transactive memory research measures team memory by how accurate and shared the directory is. reasoned: six stores exist and no single key joins them; the role is the key Holacracy already gives.</dd>
+<dt>Rationale</dt><dd>It keys memory by role without a new store, and it respects the one-home rule for work items.</dd>
+<dt>Downsides</dt><dd>A map drifts. Research names upkeep as the limit on transactive memory. A check that each link still resolves would be needed.</dd>
+<dt>Confidence</dt><dd>55%</dd>
+<dt>Complexity</dt><dd>Low</dd>
+</dl>
+</article>
+
+<article id="idea-4">
+<h3>4. Carry the role and its brief across subagents, resumes and compaction</h3>
+<p>The ADR-0027 binding record also holds the idea 1 brief, or a pointer to it. A subagent hand-off, a resumed session and a compacted session get the role and the brief back, instead of a bare role id or nothing.</p>
+<dl>
+<dt>Axis</dt><dd>Surfaces and actors</dd>
+<dt>Basis</dt><dd>direct: ADR-0027 records that the binding is lost on resume, on compaction and in subagents. #452 and #453 track the fix behind #71.</dd>
+<dt>Rationale</dt><dd>"Every session" includes the sessions a session starts. Without this, idea 1 works only for the first turn.</dd>
+<dt>Downsides</dt><dd>Already tracked; it waits on #71. This idea adds only one thing: the hand-off carries knowledge, not only identity.</dd>
+<dt>Confidence</dt><dd>65%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+
+<article id="idea-5">
+<h3>5. A promotion ladder with review dates</h3>
+<p>A learning climbs when it proves useful and leaves when it does not. Rungs: role note, then checklist item or metric, then a GlassFrog Skill (the role's written practice, synced by glassfrog-config), then a policy or accountability through a tension and a governance proposal. Each learning note carries a <code>Review by:</code> line. A walk over a role's notes proposes promote, keep or retire for each one, with confirmation per note.</p>
+<svg viewBox="0 0 640 150" width="100%" role="img" aria-label="Four rungs from role note to governance, with retire as an exit">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
+<rect class="box" x="10" y="100" width="130" height="34" rx="6"/><text x="22" y="122">role note</text>
+<rect class="box" x="170" y="70" width="140" height="34" rx="6"/><text x="180" y="92">checklist / metric</text>
+<rect class="box" x="340" y="40" width="130" height="34" rx="6"/><text x="352" y="62">GlassFrog Skill</text>
+<rect class="box" x="500" y="10" width="130" height="34" rx="6"/><text x="512" y="32">governance</text>
+<path class="arrow" style="marker-end:url(#ah2)" d="M140,110 L168,95"/><path class="arrow" style="marker-end:url(#ah2)" d="M310,80 L338,65"/><path class="arrow" style="marker-end:url(#ah2)" d="M470,50 L498,35"/>
+<text x="180" y="140">retire: a note not recalled by its review date</text>
+</svg>
+<dl>
+<dt>Axis</dt><dd>Distillation and decay</dd>
+<dt>Basis</dt><dd>reasoned: notes grow without bound, and a store that only grows becomes a store nobody reads. Holacracy already has the top rung: governance is the circle's codified memory. direct: the close flow defers the checklist, metric and skill sinks (#554).</dd>
+<dt>Rationale</dt><dd>This is the step from memory to wisdom: a learning becomes how the role works, not a note about it.</dd>
+<dt>Downsides</dt><dd>A new walk needs a name that fits ADR-0028 and an entry in <code>evals/command-names.txt</code>. Skill links in GlassFrog are agent-scoped today (glassfrog-config ADR 0011), so a role-level skill may need a GlassFrog change. Promotion to governance must stay a proposal, never an edit.</dd>
+<dt>Confidence</dt><dd>60%</dd>
+<dt>Complexity</dt><dd>High</dd>
+</dl>
+</article>
+
+<article id="idea-6">
+<h3>6. A circle digest in the async Tactical briefing</h3>
+<p>The read-only <code>async-tactical</code> skill adds one section: "What roles in this circle learned since the last meeting". It lists new learning notes and promotions by role, each with a link. The other people in the circle see the learnings where they already look.</p>
+<dl>
+<dt>Axis</dt><dd>Surfaces and actors</dd>
+<dt>Basis</dt><dd>direct: <code>async-tactical</code> is read-only and can run on a schedule (#504). external: transactive memory needs a shared directory, not only private ones.</dd>
+<dt>Rationale</dt><dd>Circle memory compounds only when other role fillers meet it. This reuses a surface that already exists and writes nothing.</dd>
+<dt>Downsides</dt><dd>Useful only when notes are tagged as learnings (idea 1 needs the same thing). A long digest gets skipped.</dd>
+<dt>Confidence</dt><dd>60%</dd>
+<dt>Complexity</dt><dd>Low</dd>
+</dl>
+</article>
+
+<article id="idea-7">
+<h3>7. Measure compounding by recall, not by capture</h3>
+<p>Count how often a session's recall brief cites a note, and how often the same correction is given twice across threads. Report both beside the capture count that the thread-resolution log already holds.</p>
+<dl>
+<dt>Axis</dt><dd>Distillation and decay</dd>
+<dt>Basis</dt><dd>direct: STRATEGY.md lists "Declining correction-dependence" as a metric. The project logs count captures only. The #122 lesson: count structured records, never grep transcripts.</dd>
+<dt>Rationale</dt><dd>Capture without recall is the condition this run found. A metric on recall tells whether ideas 1 to 6 work.</dd>
+<dt>Downsides</dt><dd>Needs the #71 structured log to be trustworthy. A repeat correction is hard to detect without a judge.</dd>
+<dt>Confidence</dt><dd>60%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+<article id="idea-8">
+<h3>8. A Dreaming step: offline consolidation that proposes, never writes</h3>
+<p>Added 2026-12-08 at the operator's request. A scheduled, read-only run for one role or circle at a time, between working sessions, like memory consolidation in sleep. It does three things. Replay: read the role notes, thread closures and session records since the last run. Connect: find learnings that repeat across threads, contradict each other, or match an existing note or skill. Prune and promote: draft a promote, keep or retire proposal for each learning (the idea 5 ladder) and a refreshed memory map (idea 3). It writes the drafts to one file. A person accepts each proposal in a walk before anything is written to GlassFrog.</p>
+<dl>
+<dt>Axis</dt><dd>Distillation and decay</dd>
+<dt>Basis</dt><dd>external: sleep research describes consolidation as replay of recent experience, links to older memory, and pruning of what is not reinforced. direct: the read-only <code>async-tactical</code> skill shows that a scheduled run may draft and never write (#504); the <code>self-org-coach</code> subagent already drafts to a file for a later human review.</dd>
+<dt>Rationale</dt><dd>Ideas 5 and 7 need someone to look across many sessions. A session cannot do that while it works; a quiet run can. Keeping it to drafts keeps STRATEGY.md's "not auto-acting" rule.</dd>
+<dt>Downsides</dt><dd>Model cost per run, so it should skip a role with nothing new. Drafts that nobody reviews become a second pile. The name "dreaming" is already used by a coaching praxis skill in this org, so the command needs another word that fits ADR-0028.</dd>
+<dt>Confidence</dt><dd>55%</dd>
+<dt>Complexity</dt><dd>Medium</dd>
+</dl>
+</article>
+</section>
+
+<section id="rejection-summary">
+<h2>Rejection Summary</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>#</th><th>Idea</th><th>Reason Rejected</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>A new vector store or RAG index for role memory</td><td>A seventh store. GlassFrog notes and search already exist; compose first.</td></tr>
+<tr><td>2</td><td>Copy role notes into Claude project memory</td><td>Two copies drift. Memory may point to a note, not hold it.</td></tr>
+<tr><td>3</td><td>Write a role note at the end of every session without asking</td><td>STRATEGY.md rules out auto-acting, and it fills the store with noise.</td></tr>
+<tr><td>4</td><td>A Stop hook that writes the learning</td><td>A hook has no MCP access when it fires, and hooks never ask questions.</td></tr>
+<tr><td>5</td><td>Use the Obsidian vault as role memory</td><td>The vault is for personal notes only, not role work.</td></tr>
+<tr><td>6</td><td>Keep role memory in each role's shared drive</td><td>In use today, together with GlassFrog role notes. Not a new idea: many sessions cannot reach the drive, so idea 3 links it rather than adds it.</td></tr>
+<tr><td>7</td><td>Role memory files in this public repo</td><td>ADR-0017: live-org detail stays out of the public tree.</td></tr>
+<tr><td>8</td><td>A separate idea for a per-role GlassFrog Skill</td><td>Folded into idea 5 as its third rung, and already a parked survivor of the 2026-12-04 run.</td></tr>
+<tr><td>9</td><td>A nightly model run that summarizes all notes into one digest note</td><td>As stated (writes one summary note), it is an unreviewed write that drifts from its sources. Reworked as idea 8, which only drafts proposals.</td></tr>
+<tr><td>10</td><td>Add the role id to every line of the project memory index</td><td>The index is already 14.7 KB. Idea 3 keys by role at the source.</td></tr>
+<tr><td>11</td><td>Use the planned self-org ontology as the memory model</td><td>Premature. The ontology waits for a first consumer (#517).</td></tr>
+<tr><td>12</td><td>A Claude Project per role</td><td>In use today. Not a new idea: the 2026-12-04 run covers how to set these projects up.</td></tr>
+<tr><td>13</td><td>Spaced-repetition prompts that quiz the role filler</td><td>Adds human upkeep, which research names as the limit on transactive memory.</td></tr>
+<tr><td>14</td><td>Share memory with the AI agent through the official startSession</td><td>startSession works for agents only. Parked with a trigger in the 2026-12-04 run.</td></tr>
+<tr><td>15</td><td>Tie the session ledger anchor to a role</td><td>ADR-0027 already decided this binding. Covered by idea 4.</td></tr>
+<tr><td>16</td><td>Let ce-compound write role notes directly</td><td>Tried before and never fully built. self-org does not own ce-compound, so idea 2 uses a hand-off instead.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<footer class="composition-signal">Composed 2026-12-08T05:15Z by ce-ideate from the operator's request: "How might we make it easier to compound our role- and circle-centric memory/knowledge/wisdom in every chat/project thread/coding session?" Revised 2026-12-08T06:10Z: rejection rows 6, 9, 12 and 16 corrected from operator feedback, idea 8 (Dreaming) added.</footer>
+</main>
+</body>
+</html>
