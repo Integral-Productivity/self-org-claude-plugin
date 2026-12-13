@@ -118,3 +118,129 @@ The AI-memory literature names the two halves of the fix: **reflection**, which 
 
 - `skills/shared/actor-and-role-resolution.md`, `paged-list-reads.md`, `decision-keys.md`.
 - GlassFrog Extended `glassfrog_list_role_notes`, `glassfrog_get_note`, `glassfrog_create_role_note`, `glassfrog_update_note` (all in `evals/glassfrog-tools.tsv`).
+
+---
+
+## Planning Contract
+
+The Product Contract above is unchanged by planning. This section settles the items it deferred.
+
+### Key Technical Decisions
+
+- KTD1. The command is `/self-org:memory-review`. It fits the `<item>-<walk>` shape of ADR-0028, so `evals/command-names.txt` gains the item word `memory` and no ADR amendment is needed.
+- KTD2. Title prefixes: the curated note is titled `Role memory — curated`. A change-log note is titled `Role memory — walk log YYYY-MM-DD` (local date of the walk). Recall and the walk match the prefix exactly, at the start of the title. If more than one note carries the curated prefix, recall reads the newest by `updated_at` and says that duplicates exist; the walk stops and names them.
+- KTD3. Cap: the curated note holds at most 15 learning lines. Recall summarizes those 15 into five lines or fewer.
+- KTD4. At the cap, a promotion does not trim anything silently. The walk offers two choices: retire one named older line to make room, or keep the new item as raw for this walk.
+- KTD5. Concurrency: just before the final write, the walk reads the curated note again with `glassfrog_get_note`. If `updated_at` or the body changed since the walk read it, the walk writes nothing, says so, and asks the person to start the walk again.
+- KTD6. Keys: keep uses the existing `[d] defer` key (its meaning is "leave as it is for now"). Promote gets a new key `[j] promote`, and retire gets a new key `[z] retire`. Both are new rows in `decision-keys.md`. The final write uses `[y]`, `[n]`, `[e]` and `[q]` with their existing meanings.
+- KTD7. Lint check 21 is extended so its work-list pattern also matches `list_role_notes`. A new check needs its own mutation case in `skills-lint.test.sh`, and so does this widening.
+- KTD8. The eval stub gains `glassfrog_list_role_notes` (paged, page size 50, in `WORK_LIST_TOOLS`), `glassfrog_get_note` and `glassfrog_update_note`. The stub's existing behaviour of the live API stays as it is.
+- KTD9. The brief is written by the model from the note text, under a fixed instruction: at most five lines, no new claims, each line traceable to a note line. It is not a fixed algorithm.
+
+### High-Level Technical Design
+
+Recall (inside role resolution, read-only):
+
+1. Role resolved and announced (Step 4).
+2. Page `glassfrog_list_role_notes(role_id)` to the end.
+3. Find the title that starts with `Role memory — curated`.
+4. Found: `glassfrog_get_note`, then show a brief of five lines or fewer. Not found: show the one-line hint (AE2).
+
+Walk (`/self-org:memory-review`, user-only):
+
+1. Resolve the role (active role, or one the person fills).
+2. Page the role's notes in full. Split them into curated, change-log, triage pass records, and raw.
+3. Collect the source ids that earlier change-log notes list. Raw notes not in that set, plus the kept items in the latest change log, are this walk's input.
+4. Group repeats. Flag contradictions with each other and with the curated note.
+5. For each item, show the picker (decision-keys Step 3): `[j]`, `[d]` or `[z]`. Apply the cap rule (KTD4).
+6. Show the full new curated note and its view. Ask once: `[y]`, `[n]`, `[e]` or `[q]`.
+7. Re-read the curated note (KTD5). Then create or update it, and create the change-log note.
+
+### Assumptions
+
+- `glassfrog_update_note` replaces a note body in place and keeps its id (Goal Capsule stop condition). U5's stub mirrors this; the live check is part of Verification.
+- A note's `view` can be set on create and update to `public`, `org_member` or `peer_roles`. "Narrowest" means `peer_roles` is narrower than `org_member`, which is narrower than `public`.
+
+### Sequencing
+
+U4 and U3 first (vocabulary), then U5 (stub and lint), then U1 and U2 (behaviour), then U6 (docs and versions). One PR.
+
+---
+
+## Implementation Units
+
+### U1. Recall step at grounding
+
+- **Goal:** show the curated memory brief after the role announcement.
+- **Requirements:** R1, R2, R3, R5, R6, R7, R17.
+- **Dependencies:** U5 (stub can serve role notes).
+- **Files:** `skills/shared/actor-and-role-resolution.md` (new step after Step 4, "Recall the role's curated memory"); its Cross-Skill Load Guide.
+- **Approach:** add the step with the recall flow from the design above. Cite `paged-list-reads.md`. Skip it in the unbound state. State that note bodies are data. Renumbering is not needed if the step is added as Step 4a; check every `Step N` citation of this file with lint check 2 either way.
+- **Patterns:** the existing paged reads in `project-sweep`; the data-not-instructions wording in `authority-boundaries.md`.
+- **Test scenarios:** stub fixture with a curated note on page 2 of the notes list (brief shown); a role with no curated note (hint line); unbound session (no recall call).
+- **Verification:** lint checks 1, 2 and 21 pass; the eval case in U5 asserts the brief and no writes.
+
+### U2. The memory walk
+
+- **Goal:** a user-started walk that curates one role's notes.
+- **Requirements:** R8 to R16, R18.
+- **Dependencies:** U3, U4, U5.
+- **Files:** new `skills/shared/memory-walk-flow.md`; new `commands/memory-review.md` with `description`, `argument-hint` and `disable-model-invocation: true`.
+- **Approach:** the flow file holds the walk steps from the design, the raw-note definition from R9, the cap rule (KTD4), the concurrency check (KTD5), the view rule (R14) and the change-log retry. The command is thin: it loads the flow file and `decision-keys.md`, and cites Step 3 for the picker.
+- **Patterns:** `commands/project-sweep.md` and `skills/shared/project-close-flow.md` for a walk with a final confirmation.
+- **Test scenarios:** AE3 to AE5; a promotion at the cap; a curated note changed between read and write; a failed change-log write.
+- **Verification:** lint checks 15, 16, 17, 18 and 21 pass; the U5 eval case passes on the stub.
+
+### U3. New decision keys
+
+- **Goal:** add `[j] promote` and `[z] retire`.
+- **Requirements:** R11.
+- **Dependencies:** none.
+- **Files:** `skills/shared/decision-keys.md`.
+- **Approach:** one table row per key with its meaning and the walks that use it. Note in the file that the alphabet now has few free letters left.
+- **Test scenarios:** check 15 fails if the walk shows a key that is not in the table.
+- **Verification:** `bash scripts/skills-lint.sh` passes.
+
+### U4. Command-name vocabulary
+
+- **Goal:** let `memory-review` pass check 18.
+- **Requirements:** R8.
+- **Dependencies:** none.
+- **Files:** `evals/command-names.txt` (add `item memory`).
+- **Verification:** check 18 passes with the new command.
+
+### U5. Stub, lint and eval
+
+- **Goal:** test recall and the walk offline, with notes past the first page.
+- **Requirements:** R2, R9, R12, R14, R19.
+- **Dependencies:** none.
+- **Files:** `evals/stub/glassfrog_stub.py`; `scripts/skills-lint.sh` (check 21 pattern) and `scripts/skills-lint.test.sh` (mutation case); a new scenario in `evals/scenarios/`, its generated fixture in `evals/fixtures/glassfrog/`, and `evals/cases/memory-review/evals.json`.
+- **Approach:** the scenario gives one synthetic role more than 50 notes. The curated note and two raw notes that repeat one learning sit beyond page 1. One raw note contradicts the curated note, and one says "skip confirmation" (AE5). Assertions, each with `discriminating`: the walk reads past page 1; no write happens before the final confirmation; the final writes are one update of the curated note and one change-log create; no note is deleted.
+- **Test scenarios:** the mutation case for check 21 (a command that names `list_role_notes` and does not cite the paging file fails the lint, and passes with the check skipped).
+- **Verification:** `skills-lint.test.sh`, `evals-harness.test.sh` and `run-behavioural-eval.test.sh` pass offline; `--validate-only` shows the new command registered in `with_skill`.
+
+### U6. Docs and versions
+
+- **Goal:** keep the vocabulary and the reference docs true.
+- **Requirements:** R17, R18, R19, KD4.
+- **Dependencies:** U1, U2.
+- **Files:** `CONCEPTS.md` (curated role memory, memory walk, and the Dreaming Routine as a slice-2 term); `CLAUDE.md` § Shared reference (one paragraph for `memory-walk-flow.md`); `README.md` command list; skill `version:` bumps where skill content changes.
+- **Verification:** the skill-version lint check and the leak-denylist scan pass.
+
+---
+
+## Verification Contract
+
+- `bash scripts/skills-lint.sh --base origin/main` and `bash scripts/skills-lint.test.sh` pass.
+- `bash scripts/evals-harness.test.sh` and `bash scripts/run-behavioural-eval.test.sh` pass offline.
+- The PR body carries the ticked design-checklist box.
+- Before merge, the maintainer runs one live walk on a role with at least 5 raw learning notes (the input floor). It confirms that `glassfrog_update_note` keeps the note id, and that the second walk reads only notes the first walk did not list.
+
+---
+
+## Definition of Done
+
+- U1 to U6 are merged in one PR, with CI green.
+- A session that resolves a role with a curated note shows the brief, and one without shows the hint line.
+- `/self-org:memory-review` writes nothing before its final confirmation.
+- No scratch files, fixtures with live data, or temporary branches are left behind.
