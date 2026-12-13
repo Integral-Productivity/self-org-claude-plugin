@@ -1059,11 +1059,11 @@ CASES=$((CASES + 1))
 
 #     Every work-list tool is caught, one fixture each. The check's pattern is
 #     an alternation over owners (role, subrole, my, project) and kinds
-#     (actions, projects, tensions) plus sub_projects; a name dropped from it
+#     (actions, projects, tensions) plus sub_projects and role_notes; a name dropped from it
 #     would let that one read through while the cases above still passed.
 for c21_tool in list_role_actions list_subrole_actions list_project_actions list_my_actions \
                 list_role_projects list_subrole_projects list_sub_projects list_my_projects \
-                list_role_tensions list_subrole_tensions; do
+                list_role_tensions list_subrole_tensions list_role_notes; do
   _fixture "$TMP/c21d-$c21_tool"
   printf 'glassfrog_%s\tread\n' "$c21_tool" >> "$TMP/c21d-$c21_tool/evals/glassfrog-tools.tsv"
   cat > "$TMP/c21d-$c21_tool/commands/rogue.md" <<EOF

@@ -1065,7 +1065,8 @@ check_strategy_adrs() {
 #
 # `skills/shared/paged-list-reads.md` is the one place that says how to read a
 # list in full. Modelled on check 7: a command, skill or subagent whose BODY
-# names a work-list tool (actions, projects, tensions; with or without the
+# names a work-list tool (actions, projects, tensions, and a role's notes, which
+# the memory walk reads in full; with or without the
 # `glassfrog_` prefix) must cite that file. Frontmatter is exempt, because a
 # `tools:` grant gives a capability rather than describing a call. The rule is
 # per file, like check 7: it proves the pointer is there, not that every line
@@ -1074,7 +1075,7 @@ check_strategy_adrs() {
 check_paged_list_reads() {
   skipped 21 && return 0
   local f canon="skills/shared/paged-list-reads.md"
-  local pat='(^|[^a-z_]|glassfrog_)list_((role|subrole|my|project)_(actions|projects|tensions)|sub_projects)([^a-z_]|$)'
+  local pat='(^|[^a-z_]|glassfrog_)list_((role|subrole|my|project)_(actions|projects|tensions)|sub_projects|role_notes)([^a-z_]|$)'
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     [ "$f" = "$canon" ] && continue

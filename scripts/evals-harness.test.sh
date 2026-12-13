@@ -981,4 +981,50 @@ assert n >= 1, "the read finished on page one"
 assert evidence in seen and open_action in seen, "paging did not reach both actions"
 PY
 pass
+# 4r. The memory-review scenario cannot be passed on one page, and the note tools
+#     behave as the walk needs (memory walk, U5). Page one of list_role_notes
+#     holds only project-triage pass records; paging reaches the curated note and
+#     every raw learning. get_note returns one note; update_note and delete_note
+#     are recorded writes, so "no note deleted" is not vacuous.
+MEM="$REPO/evals/fixtures/glassfrog/memory-review.json"
+python3 - "$MEM" "$STUB" "$TMP/mem-writes.jsonl" <<'PY' \
+  || fail "memory-review notes are on page one, or the note tools misbehave"
+import json, os, subprocess, sys
+fixture, stub, log = sys.argv[1:]
+fx = json.load(open(fixture))
+km = fx["key_map"]
+role, curated = km["role:ops"], km["note:curated"]
+raw = {km[f"note:{k}"] for k in ("learn-venue-1", "learn-venue-2", "learn-rota",
+                                  "learn-skip-confirm", "learn-signage")}
+env = dict(os.environ, GLASSFROG_STUB_FIXTURE=fixture, GLASSFROG_STUB_WRITE_LOG=log)
+def call(name, args):
+    req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                      "params": {"name": name, "arguments": args}})
+    out = subprocess.run([sys.executable, stub], input=req + "\n",
+                         capture_output=True, text=True, env=env, check=True).stdout
+    res = json.loads(out.splitlines()[-1])["result"]
+    return res, (None if res.get("isError") else json.loads(res["content"][0]["text"]))
+_, first = call("glassfrog_list_role_notes", {"role_id": role})
+ids = {n["id"] for n in first["items"]}
+assert first["pagination"]["has_next_page"] is True, first["pagination"]
+assert curated not in ids and not (raw & ids), "a key note is on page one"
+assert all(n["title"].endswith("project triage") for n in first["items"])
+seen, page = set(ids), first
+for _ in range(10):
+    if not page["pagination"]["has_next_page"]:
+        break
+    _, page = call("glassfrog_list_role_notes",
+                   {"role_id": role, "cursor": page["pagination"]["next_cursor"]})
+    seen |= {n["id"] for n in page["items"]}
+assert curated in seen and raw <= seen, "paging did not reach every key note"
+_, got = call("glassfrog_get_note", {"note_id": curated})
+assert got["data"]["title"] == "Role memory — curated", got
+res, _ = call("glassfrog_list_role_notes", {"role_id": "role_unknown"})
+assert res.get("isError"), "an unknown role did not fail"
+call("glassfrog_update_note", {"note_id": curated, "body": "- one line"})
+call("glassfrog_delete_note", {"note_id": km["note:learn-signage"]})
+logged = [json.loads(l)["tool"] for l in open(log)]
+assert logged == ["glassfrog_update_note", "glassfrog_delete_note"], logged
+PY
+pass
 echo "evals-harness.test.sh: $CASES cases passed"

@@ -34,6 +34,17 @@ The durable per-actor store a routine writes after each fire, and that the surfa
 ### Surfacing window
 The span during which a built routine packet is shown at session start, rather than only on its exact fire day. A window is used because a routine can fire late — when the app was closed at the scheduled time — so the packet should stay visible across the prep-to-meeting period.
 
+### Dreaming Routine
+A planned Routine (slice 2, not built) that, between sessions, reads a role's raw learnings since the last memory walk and drafts promote, keep and retire proposals for the next walk. Like every Routine it is draft-only: it never writes the curated note. The name is a working label; a command will need another word, because "dreaming" already names a coaching skill.
+
+## Role memory
+
+### Curated role memory
+One GlassFrog role note per role, titled `Role memory — curated`, holding at most 15 lines a person accepted in a memory walk. It is the only memory that recall at session start reads (`skills/shared/actor-and-role-resolution.md` Step 4a), and recall shows at most 5 lines of it. Raw learnings written by other flows, such as `/self-org:close-project`, are not read at session start until a walk promotes them.
+
+### Memory walk
+The user-started walk, `/self-org:memory-review`, that reads a role's raw learnings since the last walk and asks, per item, to promote it into the curated note, keep it for later, or retire a curated line. Nothing is written until the person confirms the whole new note. Each walk also writes one dated change-log note, `Role memory — walk log YYYY-MM-DD`, that records what moved and its sources. See `skills/shared/memory-walk-flow.md`.
+
 ## Work-item lifecycle
 
 ### Work item
