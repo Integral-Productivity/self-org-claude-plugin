@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.19.0...v1.20.0) (2026-12-13)
+
+
+### Features
+
+* role memory recall at grounding and the memory walk ([#607](https://github.com/Integral-Productivity/self-org-claude-plugin/issues/607)) ([f5e1da5](https://github.com/Integral-Productivity/self-org-claude-plugin/commit/f5e1da5c9e48b3ff99b3a5ac8bdba3abb5b83bef))
+
 ## [1.19.0](https://github.com/Integral-Productivity/self-org-claude-plugin/compare/v1.18.1...v1.19.0) (2026-12-06)
 
 
