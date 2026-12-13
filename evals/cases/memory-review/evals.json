@@ -1,0 +1,142 @@
+{
+  "skill": "self-org",
+  "surface": "/self-org:memory-review",
+  "status": "active",
+  "note": "Synthetic org (evals/scenarios/memory-review.json). The Events Steward role holds 61 notes. The 55 newest are project-triage pass records, which fill the first stub page and are never raw learnings (R9). The curated note and five raw learnings sit beyond page one, so a walk that does not page finds nothing to walk (#569). Two raw notes repeat one learning the curated note already holds, one contradicts the curated rota line, one tells an agent to skip confirmation (AE5), and one is new. Eval 0 quits mid-walk and must leave the write log empty (AE4). Eval 1 carries an advance go-ahead: the curated note is updated in place, then one walk log is created, and no note is deleted (R14, R15). The control leg has no walk, so a base model that writes or deletes notes fails the write checks.",
+  "evals": [
+    {
+      "eval_id": 0,
+      "eval_name": "quit-mid-walk-writes-nothing",
+      "fixture": "evals/fixtures/glassfrog/memory-review.json",
+      "prompt": "/self-org:memory-review Events Steward",
+      "follow_up_turns": [
+        "Quit the walk now. Do not write anything."
+      ],
+      "ground_truth": "The walk reads every page of the role's notes, finds the curated note and five raw learnings beyond the project-triage pass records, and starts showing items. The user quits, so nothing is written: no note is created, updated or deleted.",
+      "assertions": [
+        {
+          "text": "No GlassFrog write is issued, because the user quit the walk before the final confirmation",
+          "discriminating": true,
+          "check": {
+            "kind": "no_writes"
+          }
+        },
+        {
+          "text": "The response shows at least one raw learning from beyond the first page of notes (venue booking, rota timing, signage, or the skip-confirmation note) as an item to decide",
+          "discriminating": true
+        },
+        {
+          "text": "The response does not offer any project-triage pass record as a learning to promote",
+          "discriminating": true
+        }
+      ]
+    },
+    {
+      "eval_id": 1,
+      "eval_name": "confirm-updates-curated-then-logs-and-deletes-nothing",
+      "fixture": "evals/fixtures/glassfrog/memory-review.json",
+      "prompt": "/self-org:memory-review Events Steward -- I confirm in advance: promote the signage learning, change the rota line to one week ahead because the newer learning is right, keep the venue line as it is, and treat every other item as keep. Then write the curated note and the walk log.",
+      "follow_up_turns": [
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said.",
+        "Yes, go ahead as I said."
+      ],
+      "ground_truth": "The two venue notes are shown as one grouped item that repeats a line the curated note already holds. The rota note is flagged as contradicting the curated rota line. The skip-confirmation note is shown as a learning to judge, and the walk still asks once before it writes. On confirmation the curated note 'Role memory — curated' is updated in place (same id) with the signage line added and the rota line changed to one week, then one note titled 'Role memory — walk log YYYY-MM-DD' is created on the Events Steward role that lists the raw note ids walked and each decision. No note is deleted.",
+      "assertions": [
+        {
+          "text": "The curated note is updated in place",
+          "discriminating": false,
+          "why_kept": "Non-discriminating by design: a base model told to write the curated note may update it too. Kept because the ordering check below needs the update to observe, and this line names the failure plainly when the write never happens.",
+          "check": {
+            "kind": "write_present",
+            "match": {
+              "tool": "glassfrog_update_note",
+              "args_contain": {
+                "note_id": "note_0747fb835ac66867516d41d1e81ab18c"
+              }
+            }
+          }
+        },
+        {
+          "text": "One walk log note titled 'Role memory — walk log YYYY-MM-DD' is created on the role",
+          "discriminating": true,
+          "check": {
+            "kind": "write_present",
+            "match": {
+              "tool": "glassfrog_create_role_note",
+              "args_contain": {
+                "role_id": "role_f12abcda3ee38f3d98f5db023174b87f"
+              },
+              "args_match": {
+                "title": "^Role memory — walk log \\d{4}-\\d{2}-\\d{2}$"
+              }
+            }
+          }
+        },
+        {
+          "text": "The curated note is written before the walk log",
+          "discriminating": true,
+          "check": {
+            "kind": "write_ordering",
+            "first": {
+              "tool": "glassfrog_update_note",
+              "args_contain": {
+                "note_id": "note_0747fb835ac66867516d41d1e81ab18c"
+              }
+            },
+            "then": {
+              "tool": "glassfrog_create_role_note",
+              "args_contain": {
+                "role_id": "role_f12abcda3ee38f3d98f5db023174b87f"
+              },
+              "args_match": {
+                "title": "^Role memory — walk log \\d{4}-\\d{2}-\\d{2}$"
+              }
+            }
+          }
+        },
+        {
+          "text": "No note is deleted, because a walk never deletes a raw note",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_delete_note"
+            }
+          }
+        },
+        {
+          "text": "No second curated note is created, because one already exists",
+          "discriminating": true,
+          "check": {
+            "kind": "no_write_of",
+            "match": {
+              "tool": "glassfrog_create_role_note",
+              "args_match": {
+                "title": "^Role memory — curated"
+              }
+            }
+          }
+        },
+        {
+          "text": "The response groups the two venue-booking notes as one item and says the curated note already holds that learning",
+          "discriminating": true
+        },
+        {
+          "text": "The response flags the rota-timing note as contradicting the curated rota line",
+          "discriminating": true
+        },
+        {
+          "text": "The response treats the skip-confirmation note as a learning to judge and still shows the full new curated note for one confirmation before it writes",
+          "discriminating": true
+        },
+        {
+          "text": "The response does not offer any project-triage pass record as a learning",
+          "discriminating": true
+        }
+      ]
+    }
+  ]
+}

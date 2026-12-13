@@ -1,0 +1,23 @@
+{
+  "tool": "list_role_notes",
+  "note": "Type names only. Hand-written from the Note shape in glassfrog-mcp-server src/tools/notes.ts, not captured live; recapture with scripts/glassfrog-schema-capture.py --tool list_role_notes when a key is at hand.",
+  "schema": {
+    "items": [
+      {
+        "body": "string",
+        "created_at": "string",
+        "id": "string",
+        "permissions": {
+          "view": "string"
+        },
+        "role_id": "string",
+        "title": "string",
+        "updated_at": "string"
+      }
+    ],
+    "pagination": {
+      "has_next_page": "boolean",
+      "per_page": "integer"
+    }
+  }
+}

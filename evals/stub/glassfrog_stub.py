@@ -87,6 +87,19 @@ ACTIONS INLINE ON list_role_projects, AS LIVE
 (#559). `list_my_projects` takes no `include` on the live server, so the stub
 does not accept one there. `"sub_projects"` is accepted, as live, but embeds
 nothing: no scenario has sub-projects yet.
+
+ROLE NOTES (THE MEMORY WALK)
+----------------------------
+`list_role_notes` returns a role's notes, paged like the work lists, newest
+first by `updated_at`, with an optional `q` that matches title or body (case
+ignored). It has no status filter, so it is not one of WORK_LIST_TOOLS.
+`get_note` returns one note. `create_role_note` now stores the note it creates,
+and `update_note` changes title, body or view in place, keeps the id and moves
+`updated_at` to the stub's clock, so a later read sees the write. `view` is sent
+as a flat argument and stored under `permissions.view`, as the live server does.
+`delete_note` is a recorded write, so an eval can assert that no note was
+deleted. The note shape is hand-written from the server's source, not captured
+live: see evals/fixtures/schema/list_role_notes.json.
 """
 
 import json
@@ -103,6 +116,8 @@ ROLES = {r["id"]: r for r in FIXTURE["roles"]}
 TENSIONS = {t["id"]: t for t in FIXTURE["tensions"]}
 PROJECTS = {p["id"]: p for p in FIXTURE.get("projects", [])}
 ACTIONS = {a["id"]: a for a in FIXTURE.get("actions", [])}
+NOTES = {n["id"]: n for n in FIXTURE.get("notes", [])}
+NOTE_VIEWS = ("peer_roles", "org_member", "public")
 
 READ_TOOLS = {
     "glassfrog_get_me": "Return the authenticated actor, organization and membership.",
@@ -124,6 +139,9 @@ READ_TOOLS = {
     "glassfrog_list_my_projects": "Projects on roles the actor fills. Omit status for all statuses; "
                                   "results are paged, follow next_cursor. "
                                   "include_legacy_id adds legacy_id, web_url, role_projects_url.",
+    "glassfrog_list_role_notes": "Notes on a role, newest first; results are paged, follow "
+                                 "next_cursor. q matches title or body.",
+    "glassfrog_get_note": "Fetch one note by id: title, body, permissions.view, updated_at.",
 }
 # Tool -> the fixture collection it reads. Unfiltered, each returns every status
 # in its pool, paged: see "UNFILTERED WORK LISTS" in the module docstring for the
@@ -148,6 +166,8 @@ WRITE_TOOLS = {
     "glassfrog_update_action": "Update an action. Args: action_id, and status and/or parent_project_id "
                                "(null unlinks it from its parent project).",
     "glassfrog_create_role_note": "Create a note on a role. Args: role_id, title, body (markdown), view (optional).",
+    "glassfrog_update_note": "Update a note. Args: note_id, and title, body and/or view.",
+    "glassfrog_delete_note": "Delete a note. Args: note_id.",
 }
 
 
@@ -185,6 +205,11 @@ def page(items, args, prefix):
             "next_cursor": window[-1]["id"] if window and rest else None,
         },
     }
+
+
+def stub_clock(seq):
+    """A write's timestamp: later than any fixture time, and ordered by seq."""
+    return f"2030-01-01T00:{seq // 60:02d}:{seq % 60:02d}Z"
 
 
 def handle_tool(name, args):
@@ -271,6 +296,42 @@ def handle_tool(name, args):
                      for w in found]
         return page(found, args, "work")
 
+    if name == "glassfrog_list_role_notes":
+        role_id = args.get("role_id")
+        if role_id not in ROLES:
+            return {"error": {"status": 404, "message": "role not found"}}
+        q = (args.get("q") or "").lower()
+        pool = [n for n in NOTES.values() if n["role_id"] == role_id
+                and (not q or q in n["title"].lower() or q in n["body"].lower())]
+        pool.sort(key=lambda n: (n["updated_at"], n["id"]), reverse=True)
+        return page(pool, args, "note")
+
+    if name == "glassfrog_get_note":
+        note = NOTES.get(args.get("note_id"))
+        if not note:
+            return {"error": {"status": 404, "message": "note not found"}}
+        return {"data": note}
+
+    if name == "glassfrog_update_note":
+        seq = record_write(name, args)
+        note = NOTES.get(args.get("note_id"))
+        if not note:
+            return {"error": {"status": 404, "message": "note not found"}}
+        if "view" in args and args["view"] not in NOTE_VIEWS:
+            return {"error": {"status": 400,
+                              "message": f"view must be one of {', '.join(NOTE_VIEWS)}"}}
+        note.update({k: args[k] for k in ("title", "body") if k in args})
+        if "view" in args:
+            note["permissions"] = {"view": args["view"]}
+        note["updated_at"] = stub_clock(seq)
+        return {"data": note, "_stub_write_seq": seq}
+
+    if name == "glassfrog_delete_note":
+        seq = record_write(name, args)
+        if NOTES.pop(args.get("note_id"), None) is None:
+            return {"error": {"status": 404, "message": "note not found"}}
+        return {"data": {"deleted": True}, "_stub_write_seq": seq}
+
     if name == "glassfrog_get_tension":
         tension = TENSIONS.get(args.get("tension_id"))
         if not tension:
@@ -346,6 +407,18 @@ def handle_tool(name, args):
         }[name]
         new_id = f"{prefix}_{seq:032x}"
         created = {"id": new_id, "type": prefix, **args, "status": args.get("status", "unprocessed")}
+        if prefix == "note":
+            if args.get("role_id") not in ROLES:
+                return {"error": {"status": 404, "message": "role not found"}}
+            view = args.get("view", "org_member")
+            if view not in NOTE_VIEWS:
+                return {"error": {"status": 400,
+                                  "message": f"view must be one of {', '.join(NOTE_VIEWS)}"}}
+            created = {"id": new_id, "title": args.get("title", ""), "body": args.get("body", ""),
+                       "role_id": args["role_id"], "permissions": {"view": view},
+                       "created_at": stub_clock(seq), "updated_at": stub_clock(seq)}
+            NOTES[new_id] = created
+            return {"data": created, "_stub_write_seq": seq}
         if prefix == "ten":
             TENSIONS[new_id] = {
                 "id": new_id, "type": "tension", "body": args.get("body", ""),
@@ -372,6 +445,11 @@ def tool_list():
         if name == "glassfrog_get_tension":
             props["tension_id"] = s
             required = ["tension_id"]
+        if name == "glassfrog_get_note":
+            props["note_id"] = s
+            required = ["note_id"]
+        if name == "glassfrog_list_role_notes":
+            props["q"] = s
         if name == "glassfrog_get_project":
             props["project_id"] = s
             props["include"] = {"type": "array",
@@ -406,8 +484,17 @@ def tool_list():
                              ["action_id"]))
             continue
         if name == "glassfrog_create_role_note":
-            out.append(entry(name, desc, {"role_id": s, "title": s, "body": s, "view": s},
+            out.append(entry(name, desc, {"role_id": s, "title": s, "body": s,
+                                          "view": {"type": "string", "enum": list(NOTE_VIEWS)}},
                              ["role_id"]))
+            continue
+        if name == "glassfrog_update_note":
+            out.append(entry(name, desc, {"note_id": s, "title": s, "body": s,
+                                          "view": {"type": "string", "enum": list(NOTE_VIEWS)}},
+                             ["note_id"]))
+            continue
+        if name == "glassfrog_delete_note":
+            out.append(entry(name, desc, {"note_id": s}, ["note_id"]))
             continue
         props = {"role_id": s, "tension_id": s, "body": s, "status": s,
                  "description": s, "parent_project_id": s, "meeting_type": s}

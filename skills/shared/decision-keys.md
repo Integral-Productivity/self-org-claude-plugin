@@ -1,6 +1,6 @@
 # Decision Keys -- Shared Reference
 
-This is the one vocabulary for the letter keys in every per-item menu: the walk commands (`/self-org:tension-triage`, `/self-org:project-triage`, `/self-org:project-review`, `/self-org:project-sweep`, `/self-org:tension-sweep`) and the draft-and-confirm blocks of the capture flows (`./tension-capture-flow.md`, `./project-capture-flow.md`), and the sign-out and router of the close flow (`./project-close-flow.md`). Each key has **one meaning** across all of them.
+This is the one vocabulary for the letter keys in every per-item menu: the walk commands (`/self-org:tension-triage`, `/self-org:project-triage`, `/self-org:project-review`, `/self-org:project-sweep`, `/self-org:tension-sweep`) and the draft-and-confirm blocks of the capture flows (`./tension-capture-flow.md`, `./project-capture-flow.md`), the sign-out and router of the close flow (`./project-close-flow.md`), and the memory walk (`/self-org:memory-review`, `./memory-walk-flow.md`). Each key has **one meaning** across all of them.
 
 Loaded by:
 
@@ -33,6 +33,8 @@ A menu line starts with the key and then the label in the second column, word fo
 | `[i]` | `interview` | Hand one empty project to the `project-capture` subagent in its existing-project mode. It asks for the outcome and a first next action, shows one confirmation block, and writes only on yes. | none until confirmed |
 | `[g]` | `edit yourself` | Show the project's GlassFrog link and a paste-ready outline, then wait while the user edits the project in GlassFrog. On `done`, read the project again and judge it again. | none |
 | `[b]` | `needs info` | Name `/self-org:project-triage <circle>` for the user to type, where the project comes up to be tagged `needs-info`. The walk writes no triage tag: triage states belong to project-triage (ADR-0019). | none |
+| `[j]` | `promote` | Mark this learning for the role's curated memory note. Nothing is written until the walk's final `[y]`. | none until confirmed |
+| `[z]` | `retire` | Mark this learning as no longer true: it leaves the curated memory note if it is there, and the walk's change log records it. Nothing is written until the walk's final `[y]`, and no raw note is deleted. | none until confirmed |
 | `[v]` | `view draft` | Show an advisory draft that the user applies in GlassFrog. | none |
 | `[y]` | `yes` | Confirm the block shown and write it. | the draft shown |
 | `[n]` | `no` | Do not write this draft. | none |
@@ -46,6 +48,7 @@ A menu line starts with the key and then the label in the second column, word fo
 1. A new action gets a new key. Never give an existing key a second meaning, even in a command where the first meaning does not appear.
 2. A key whose label names a status change (`archive`, `complete`, `mark processed`, `merge`) never creates or links anything. A key that creates, links or unlinks (`write`, `unstick`, `carry over`, `unlink`, `yes`) never archives or completes.
 3. Add the row here first, in the same PR as the menu that uses it. Check 15 fails a menu key or label that this table does not hold.
+4. The alphabet is now full: with `[j]` and `[z]`, every lowercase letter has a meaning. The next new action needs a decision on the key scheme (for example, two-letter keys) before its row is added, not a reused letter.
 
 ## Step 3 -- Showing the menu in the picker
 

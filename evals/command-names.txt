@@ -18,6 +18,7 @@ item tension
 item project
 item action
 item portfolio
+item memory
 fixed context
 fixed governance
 fixed tactical
